@@ -45,6 +45,7 @@
       {% else %}<p class="small"><a href="/aprovacoes">Rascunho na fila de aprovação →</a></p>{% endif %}
     {% endif %}
     {% block aprovacoes %}{% endblock %}
+    <form method="post" action="{{ voltar }}/integrar" style="margin-top:8px"><button class="btn-peq btn-sec" title="Cria um pedido na fila de aprovação; nada é enviado sem você aprovar">Enviar para o ai-sdr-voice (com aprovação)</button></form>
     {% if op.canais %}<h3>Canais profissionais</h3><p class="bloco small">{{ op.canais }}</p>{% endif %}
     {% if op.tags %}<p>{% for t in op.tags %}<span class="tag">{{ t }}</span>{% endfor %}</p>{% endif %}
     {% if op.notas %}<h3>Notas</h3><p class="bloco">{{ op.notas }}</p>{% endif %}

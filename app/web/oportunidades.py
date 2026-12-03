@@ -58,6 +58,27 @@ def lista(request: Request, q: str = "", etapa: str = "", prioridade: str = "", 
                   contagem=svc.contagem_por_etapa(db))
 
 
+@router.get("/exportar.csv")
+def exportar(db: Session = Depends(get_session)):
+    import csv
+    import io
+
+    from fastapi.responses import Response
+
+    from app.domain import ETAPAS_LABEL, FONTES_LABEL, NIVEL_LABEL, SERVICOS_LABEL, label
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["id", "nome", "organizacao", "cargo", "cidade", "fonte", "fonte_url", "identificada_em", "servicos",
+                "prioridade", "pontuacao", "confianca", "etapa", "proxima_acao", "proxima_acao_data"])
+    for o in svc.listar(db):
+        w.writerow([o.id, o.nome, o.organizacao or "", o.cargo or "", o.cidade or "", label(FONTES_LABEL, o.fonte_tipo),
+                    o.fonte_url or "", o.identificada_em or "", ", ".join(label(SERVICOS_LABEL, x) for x in o.servicos or []),
+                    label(NIVEL_LABEL, o.prioridade), o.pontuacao, label(NIVEL_LABEL, o.confianca),
+                    label(ETAPAS_LABEL, o.etapa), o.proxima_acao or "", o.proxima_acao_data or ""])
+    return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="oportunidades.csv"'})
+
+
 @router.get("/nova")
 def nova(request: Request, fonte_tipo: str = "", fonte_nome: str = "", fonte_url: str = ""):
     pre = {"fonte_tipo": fonte_tipo, "fonte_nome": fonte_nome, "fonte_url": fonte_url}
@@ -135,6 +156,13 @@ async def interacao(request: Request, op_id: int, db: Session = Depends(get_sess
 @router.post("/{op_id}/propor")
 def propor(op_id: int, db: Session = Depends(get_session)):
     aprovacoes.propor_abordagem(db, _get(db, op_id))
+    db.commit()
+    return redirect("/aprovacoes")
+
+
+@router.post("/{op_id}/integrar")
+def integrar(op_id: int, db: Session = Depends(get_session)):
+    aprovacoes.propor_integracao(db, _get(db, op_id))
     db.commit()
     return redirect("/aprovacoes")
 

@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app import agendador
 from app.config import BASE_DIR
 from app.db import init_db
-from app.web import aprovacoes, eventos, fontes, oportunidades, painel, relatorios, tarefas
+from app.web import api, aprovacoes, eventos, fontes, oportunidades, painel, relatorios, tarefas
 
 
 @asynccontextmanager
@@ -28,6 +28,7 @@ def create_app() -> FastAPI:
     app.include_router(fontes.router)
     app.include_router(aprovacoes.router)
     app.include_router(relatorios.router)
+    app.include_router(api.router)
     return app
 
 

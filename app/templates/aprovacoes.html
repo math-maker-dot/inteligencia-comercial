@@ -31,7 +31,8 @@
     <b>{{ a.oportunidade.nome if a.oportunidade else '-' }}</b> <span class="muted small">· {{ a.canal }}</span>
     <p class="bloco" style="background:#f9fafb;padding:8px;border-radius:6px">{{ a.rascunho }}</p>
     <form method="post" action="/aprovacoes/{{ a.id }}" class="acoes">
-      <button class="btn-peq" name="status" value="executada">Marquei como enviada</button>
+      {% if a.tipo == 'integracao' %}<button class="btn-peq" name="status" value="aprovada">Tentar enviar de novo</button>{% if a.observacao %}<span class="small" style="color:var(--alta)">{{ a.observacao }}</span>{% endif %}
+      {% else %}<button class="btn-peq" name="status" value="executada">Marquei como enviada</button>{% endif %}
       <button class="btn-peq btn-perigo" name="status" value="rejeitada">Desistir</button>
     </form>
   </li>{% endfor %}

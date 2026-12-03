@@ -27,9 +27,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-opus-5-5"  # alternativa mais barata: claude-haiku-5-5
 
-    # Instagram Graph API oficial (opcional).
+    # Instagram Graph API oficial (opcional). Exige conta Business/Criador ligada a uma página do Facebook.
     instagram_access_token: str = ""
-    instagram_user_id: str = ""
+    instagram_user_id: str = ""  # ID da SUA conta profissional do Instagram
+    instagram_api_versao: str = "v25.0"
+    instagram_hashtags: str = ""  # ex.: "inauguracaojf,empreendedorismojf" (limite da Meta: 30 hashtags/7 dias)
+    instagram_perfis: str = ""  # perfis profissionais públicos para acompanhar, ex.: "acijf,sebraeminas"
 
     # Agendador interno de tarefas recorrentes.
     scheduler_enabled: bool = True

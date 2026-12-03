@@ -40,6 +40,19 @@ def propor_abordagem(db: Session, op: Oportunidade) -> Aprovacao | None:
     return ap
 
 
+def propor_integracao(db: Session, op: Oportunidade, destino: str = "ai-sdr-voice") -> Aprovacao | None:
+    existe = db.scalar(select(Aprovacao.id).where(Aprovacao.oportunidade_id == op.id, Aprovacao.tipo == "integracao",
+                                                   Aprovacao.status == StatusAprovacao.PENDENTE))
+    if existe:
+        return None
+    ap = Aprovacao(oportunidade=op, tipo="integracao", canal=destino,
+                   rascunho=f"Enviar a oportunidade '{op.nome}' (score {op.pontuacao}) para {destino} via webhook.",
+                   motivo="Integração externa: o envio só acontece quando você aprovar, e pode gerar ações no outro sistema.")
+    db.add(ap)
+    db.flush()
+    return ap
+
+
 def pendentes(db: Session) -> list[Aprovacao]:
     q = select(Aprovacao).where(Aprovacao.status == StatusAprovacao.PENDENTE).order_by(Aprovacao.id)
     itens = list(db.scalars(q))
@@ -58,6 +71,16 @@ def decidir(db: Session, ap: Aprovacao, status: str, *, rascunho: str | None = N
         ap.observacao = observacao
     ap.status = status
     ap.decidida_em = datetime.now()
+    if ap.tipo == "integracao":
+        if status == StatusAprovacao.APROVADA and ap.oportunidade:
+            from app.services import integracao
+            try:
+                integracao.enviar_webhook(ap.oportunidade)
+                ap.status = StatusAprovacao.EXECUTADA
+            except Exception as e:  # mantém aprovada e registra o erro para nova tentativa
+                ap.observacao = f"Falha no envio: {e}"[:500]
+        db.flush()
+        return
     if status == StatusAprovacao.APROVADA and ap.oportunidade and ap.oportunidade.etapa in (Etapa.IDENTIFICADA, Etapa.EM_PESQUISA):
         ap.oportunidade.etapa = Etapa.PRONTA
     if status == StatusAprovacao.EXECUTADA and ap.oportunidade and ap.tipo == "mensagem":
