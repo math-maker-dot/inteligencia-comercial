@@ -282,7 +282,7 @@ def analisar(
         nomes = ", ".join(s.nome.lower() for s in a.sinais)
         a.justificativa = (
             f"Sinais públicos identificados: {nomes}."
-            f"{' Fato recente (' + str(dias) + ' dias).' if dias is not None and dias <= 30 else ''}"
+            f"{(' Fato de hoje.' if dias == 0 else ' Fato recente (' + str(dias) + ' dias).') if dias is not None and 0 <= dias <= 30 else ''}"
             f"{' Atua na região de ' + cfg.cidade_base + '.' if local else ''}"
             " Os serviços indicados são hipóteses para uma conversa, não conclusões sobre a necessidade da pessoa."
         )

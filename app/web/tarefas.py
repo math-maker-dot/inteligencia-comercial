@@ -39,6 +39,14 @@ async def criar(request: Request, db: Session = Depends(get_session)):
     return redirect(form.get("voltar") or "/agenda")
 
 
+@router.post("/rotina")
+def gerar_rotina(db: Session = Depends(get_session)):
+    from app.services import rotina
+    rotina.gerar_semana(db)
+    db.commit()
+    return redirect("/agenda")
+
+
 @router.post("/{t_id}/{acao}")
 async def acao(request: Request, t_id: int, acao: str, db: Session = Depends(get_session)):
     t = _get(db, t_id)

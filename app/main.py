@@ -4,15 +4,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app import agendador
 from app.config import BASE_DIR
 from app.db import init_db
-from app.web import eventos, fontes, oportunidades, painel, tarefas
+from app.web import aprovacoes, eventos, fontes, oportunidades, painel, relatorios, tarefas
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    agendador.iniciar()
     yield
+    agendador.parar()
 
 
 def create_app() -> FastAPI:
@@ -23,6 +26,8 @@ def create_app() -> FastAPI:
     app.include_router(tarefas.router)
     app.include_router(eventos.router)
     app.include_router(fontes.router)
+    app.include_router(aprovacoes.router)
+    app.include_router(relatorios.router)
     return app
 
 

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório {{ r.tipo }}{% endblock %}
+{% block conteudo %}
+<div class="topo"><a href="/relatorios">← Relatórios</a><div class="acoes"><a class="btn btn-sec" href="/relatorios/{{ r.id }}/md">Baixar .md</a><button class="btn-sec" onclick="window.print()">Imprimir/PDF</button></div></div>
+<article class="card relatorio">{{ html|safe }}</article>
+{% endblock %}

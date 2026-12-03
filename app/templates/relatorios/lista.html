@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Relatórios{% endblock %}
+{% block conteudo %}
+<div class="topo"><h1>Relatórios</h1>
+  <div class="acoes">
+    <form class="inline" method="post" action="/relatorios/gerar/diario"><button>Gerar diário agora</button></form>
+    <form class="inline" method="post" action="/relatorios/gerar/semanal"><button class="btn-sec">Gerar semanal agora</button></form>
+  </div></div>
+<p class="muted small">Gerados automaticamente: diário de segunda a sexta às 7h30; semanal às segundas às 7h40.</p>
+<section class="card">
+{% if itens %}<table><thead><tr><th>Tipo</th><th>Período</th><th>Gerado em</th><th>Resumo</th><th></th></tr></thead><tbody>
+{% for r in itens %}<tr><td>{{ 'Diário' if r.tipo == 'diario' else 'Semanal' }}</td>
+  <td>{{ r.periodo_inicio|data }}{% if r.periodo_fim != r.periodo_inicio %} a {{ r.periodo_fim|data }}{% endif %}</td>
+  <td class="small">{{ r.gerado_em|data }}</td>
+  <td class="small muted">{% for k, v in (r.resumo or {}).items() %}{{ k.replace('_', ' ') }}: {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</td>
+  <td><a href="/relatorios/{{ r.id }}">Abrir</a> · <a href="/relatorios/{{ r.id }}/md">.md</a></td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">Nenhum relatório ainda.</p>{% endif %}
+</section>
+{% endblock %}

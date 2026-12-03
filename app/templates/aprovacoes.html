@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Aprovações{% endblock %}
+{% block conteudo %}
+<div class="topo"><h1>Fila de aprovação</h1></div>
+<div class="aviso small">O sistema nunca envia mensagens nem faz contatos. Aqui ficam os rascunhos propostos: edite, aprove ou rejeite. Depois de aprovar, <b>você</b> envia pelo canal indicado e marca como enviada, e a interação entra no histórico.</div>
+
+<section class="card">
+  <h2>Aguardando sua decisão ({{ pendentes|length }})</h2>
+  {% if pendentes %}<ul class="lista">
+  {% for a in pendentes %}<li>
+    <form method="post" action="/aprovacoes/{{ a.id }}">
+      {% if a.oportunidade %}<div><a href="/oportunidades/{{ a.oportunidade.id }}"><b>{{ a.oportunidade.nome }}</b></a>
+        <span class="pill p-{{ a.oportunidade.prioridade }}">{{ label(d.NIVEL_LABEL, a.oportunidade.prioridade) }}</span>
+        <span class="muted small">· {{ a.tipo }} · canal sugerido: {{ a.canal }}</span></div>{% endif %}
+      {% if a.motivo %}<p class="small muted bloco">{{ a.motivo }}</p>{% endif %}
+      <textarea name="rascunho" rows="4">{{ a.rascunho }}</textarea>
+      <div class="acoes" style="margin-top:8px">
+        <button name="status" value="aprovada">Aprovar</button>
+        <button class="btn-perigo" name="status" value="rejeitada">Rejeitar</button>
+        <input type="text" name="observacao" placeholder="observação (opcional)" style="max-width:320px">
+      </div>
+    </form>
+  </li>{% endfor %}
+  </ul>{% else %}<p class="muted">Nada aguardando aprovação.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Aprovadas: envie você mesmo e marque como enviadas ({{ aprovadas|length }})</h2>
+  {% if aprovadas %}<ul class="lista">
+  {% for a in aprovadas %}<li>
+    <b>{{ a.oportunidade.nome if a.oportunidade else '-' }}</b> <span class="muted small">· {{ a.canal }}</span>
+    <p class="bloco" style="background:#f9fafb;padding:8px;border-radius:6px">{{ a.rascunho }}</p>
+    <form method="post" action="/aprovacoes/{{ a.id }}" class="acoes">
+      <button class="btn-peq" name="status" value="executada">Marquei como enviada</button>
+      <button class="btn-peq btn-perigo" name="status" value="rejeitada">Desistir</button>
+    </form>
+  </li>{% endfor %}
+  </ul>{% else %}<p class="muted">Nenhuma ação aprovada pendente de envio.</p>{% endif %}
+</section>
+
+{% if historico %}<section class="card"><h2>Histórico recente</h2><ul class="lista small">
+  {% for a in historico %}<li>{{ a.decidida_em|data }} · {{ label(d.APROVACAO_LABEL, a.status) }} · {{ a.oportunidade.nome if a.oportunidade else '-' }}{% if a.observacao %} <span class="muted">· {{ a.observacao }}</span>{% endif %}</li>{% endfor %}
+</ul></section>{% endif %}
+{% endblock %}

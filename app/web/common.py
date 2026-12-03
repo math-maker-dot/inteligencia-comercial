@@ -22,7 +22,23 @@ def _fmt_data(v) -> str:
 
 
 templates.env.filters["data"] = _fmt_data
+
+
+def _pendentes_aprovacao() -> int:
+    from app.db import SessionLocal
+    from app.services.aprovacoes import contar_pendentes
+
+    db = SessionLocal()
+    try:
+        return contar_pendentes(db)
+    except Exception:
+        return 0
+    finally:
+        db.close()
+
+
 templates.env.globals.update(
+    pendentes_aprovacao=_pendentes_aprovacao,
     d=domain,
     label=domain.label,
     hoje=date.today,
