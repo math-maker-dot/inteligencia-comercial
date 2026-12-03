@@ -1,0 +1,10 @@
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+SQLAlchemy==2.1.9
+Jinja2==3.1.6
+python-multipart==0.0.34
+pydantic-settings==2.16.4
+APScheduler==3.11.3
+httpx==0.29.0
+feedparser==6.0.14
+pytest==9.2.0

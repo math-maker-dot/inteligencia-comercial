@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import prio, etapa, servicos %}
+{% block titulo %}Oportunidades{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Oportunidades</h1>
+  <a class="btn" href="/oportunidades/nova">Nova oportunidade</a>
+</div>
+
+<div class="kpis">
+  {% for e in d.Etapa %}
+  <a class="kpi" href="/oportunidades?etapa={{ e.value }}"><span class="muted small">{{ d.ETAPAS_LABEL[e] }}</span><b>{{ contagem.get(e.value, 0) }}</b></a>
+  {% endfor %}
+</div>
+
+<form class="filtros card" method="get">
+  <div><label>Buscar</label><input type="search" name="q" value="{{ filtros.q }}" placeholder="nome, empresa, setor, contexto"></div>
+  <div><label>Etapa</label><select name="etapa"><option value="">Ativas</option>
+    {% for e in d.Etapa %}<option value="{{ e.value }}" {{ 'selected' if filtros.etapa == e.value }}>{{ d.ETAPAS_LABEL[e] }}</option>{% endfor %}</select></div>
+  <div><label>Prioridade</label><select name="prioridade"><option value="">Todas</option>
+    {% for n in d.Nivel %}<option value="{{ n.value }}" {{ 'selected' if filtros.prioridade == n.value }}>{{ d.NIVEL_LABEL[n] }}</option>{% endfor %}</select></div>
+  <div><label>Serviço</label><select name="servico"><option value="">Todos</option>
+    {% for s in d.Servico %}<option value="{{ s.value }}" {{ 'selected' if filtros.servico == s.value }}>{{ d.SERVICOS_LABEL[s] }}</option>{% endfor %}</select></div>
+  <div><label>Fonte</label><select name="fonte"><option value="">Todas</option>
+    {% for f in d.TipoFonte %}<option value="{{ f.value }}" {{ 'selected' if filtros.fonte == f.value }}>{{ d.FONTES_LABEL[f] }}</option>{% endfor %}</select></div>
+  <button>Filtrar</button>
+</form>
+
+<div class="card tabela">
+{% if itens %}
+<table>
+  <thead><tr><th>Prioridade</th><th>Nome</th><th class="opc">Serviços pertinentes</th><th>Etapa</th><th class="opc">Próxima ação</th><th class="opc">Fonte</th></tr></thead>
+  <tbody>
+  {% for o in itens %}
+  <tr>
+    <td>{{ prio(o.prioridade) }}<div class="small muted">confiança {{ label(d.NIVEL_LABEL, o.confianca)|lower }}</div></td>
+    <td><a href="/oportunidades/{{ o.id }}"><b>{{ o.nome }}</b></a>
+      <div class="small muted">{{ [o.cargo, o.organizacao, o.cidade]|select|join(' · ') }}</div></td>
+    <td class="opc">{{ servicos(o.servicos) }}</td>
+    <td>{{ etapa(o.etapa) }}</td>
+    <td class="opc small">{{ o.proxima_acao or '' }}{% if o.proxima_acao_data %}<div class="muted">{{ o.proxima_acao_data|data }}</div>{% endif %}</td>
+    <td class="opc small">{{ label(d.FONTES_LABEL, o.fonte_tipo) }}<div class="muted">{{ o.identificada_em|data }}</div></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Nenhuma oportunidade encontrada com esses filtros.</p>
+{% endif %}
+</div>
+{% endblock %}
