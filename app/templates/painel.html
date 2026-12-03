@@ -51,6 +51,13 @@
       {% for o in sem_contato %}<li><a href="/oportunidades/{{ o.id }}">{{ o.nome }}</a> {{ etapa(o.etapa) }}</li>{% endfor %}
     </ul>{% else %}<p class="muted">Todos os relacionamentos estão em dia.</p>{% endif %}
   </section>
+  <section class="card">
+    <h2>Próximos eventos de networking</h2>
+    {% if eventos %}<ul class="lista">
+      {% for e in eventos %}<li><a href="/eventos/{{ e.id }}"><b>{{ e.titulo }}</b></a>
+        <div class="small muted">{{ e.inicio|data if e.inicio else 'Data a confirmar' }} · relevância {{ e.relevancia }} · {{ label(d.EVENTOS_LABEL, e.status) }}</div></li>{% endfor %}
+    </ul>{% else %}<p class="muted">Nenhum evento no radar. <a href="/eventos">Ver eventos</a></p>{% endif %}
+  </section>
   {% block cards_extra %}{% endblock %}
 </div>
 {% endblock %}

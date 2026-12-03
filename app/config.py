@@ -66,6 +66,13 @@ class Settings(BaseSettings):
     cnpj_cnaes: str = ""  # prefixos de CNAE de interesse (vazio = todos), ex.: "86,6911,6920,41,71"
     cnpj_limite: int = 300  # máximo de oportunidades criadas por execução
 
+    # Eventos: páginas de agenda (com dados schema.org/Event) e buscas no Google News.
+    eventos_paginas: str = "https://www.sympla.com.br/eventos/juiz-de-fora-mg"
+    eventos_buscas: str = (
+        '"Juiz de Fora" palestra empreendedorismo|"Juiz de Fora" evento empresarial|'
+        '"Juiz de Fora" feira de negócios|"Juiz de Fora" networking|ACIJF evento|Sebrae "Juiz de Fora" evento'
+    )
+
     user_agent: str = "InteligenciaComercialBot/1.0 (uso pessoal; respeita robots.txt)"
 
     @staticmethod

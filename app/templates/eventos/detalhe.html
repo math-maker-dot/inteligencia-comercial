@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tarefa_item %}
+{% block titulo %}{{ ev.titulo }}{% endblock %}
+{% block conteudo %}
+{% set voltar = '/eventos/' ~ ev.id %}
+<div class="topo"><div><h1>{{ ev.titulo }}</h1>
+  <div class="muted">{{ ev.inicio|data if ev.inicio else 'Data a confirmar' }}{% if ev.local or ev.cidade %} · {{ [ev.local, ev.cidade]|select|join(', ') }}{% endif %}{% if ev.organizador %} · {{ ev.organizador }}{% endif %}</div></div>
+  <form class="inline" method="post" action="{{ voltar }}/status"><select name="status" style="width:auto" onchange="this.form.submit()">
+    {% for s in d.StatusEvento %}<option value="{{ s.value }}" {{ 'selected' if ev.status == s.value }}>{{ d.EVENTOS_LABEL[s] }}</option>{% endfor %}</select></form>
+</div>
+<div class="grid">
+  <section class="card">
+    <h2>Por que vale a pena</h2>
+    <p><span class="pill {{ 'p-alta' if ev.relevancia >= 60 else 'p-media' if ev.relevancia >= 35 else 'p-baixa' }}">relevância {{ ev.relevancia }}/100</span></p>
+    <p>{{ ev.justificativa }}</p>
+    {% if ev.url %}<p><a href="{{ ev.url }}" target="_blank" rel="noopener noreferrer">Abrir página do evento</a> <span class="muted small">· fonte: {{ ev.fonte }}</span></p>{% endif %}
+    {% if ev.descricao %}<h3>Descrição</h3><p class="bloco small">{{ ev.descricao }}</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Objetivo de networking</h2><p>{{ ev.objetivo }}</p>
+    <h3>Como executar</h3><ul>{% for l in (ev.plano or '').split('\n') if l %}<li>{{ l }}</li>{% endfor %}</ul>
+    <p class="small muted">Ao marcar "Tenho interesse" ou "Inscrito", as tarefas de inscrição, preparo e participação entram na agenda. Ao marcar "Participei", entra o follow-up.</p>
+  </section>
+  <section class="card">
+    <h2>Tarefas deste evento</h2>
+    {% set pend = ev.tarefas|selectattr('status', 'equalto', 'pendente')|list %}
+    {% if pend %}<ul class="lista">{% for t in pend %}{{ tarefa_item(t, voltar) }}{% endfor %}</ul>{% else %}<p class="muted">Nenhuma tarefa pendente.</p>{% endif %}
+    <p><a class="btn btn-sec" href="/oportunidades/nova?fonte_tipo=evento&fonte_nome={{ ev.titulo|urlencode }}&fonte_url={{ (ev.url or '')|urlencode }}">Registrar pessoa que conheci aqui</a></p>
+  </section>
+</div>
+{% endblock %}
