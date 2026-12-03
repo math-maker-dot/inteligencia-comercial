@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Fontes{% endblock %}
+{% block conteudo %}
+<div class="topo"><h1>Fontes e pesquisas automáticas</h1><a class="btn btn-sec" href="/fontes">Atualizar</a></div>
+<div class="aviso small">O sistema só usa fontes públicas e permitidas (APIs oficiais, feeds RSS e dados abertos). LinkedIn e Facebook não oferecem API de busca e proíbem raspagem: registre o que você vir lá em <a href="/oportunidades/nova">Nova oportunidade</a>, colando o texto, e o motor de análise faz o resto.</div>
+<div class="grid">
+{% for c in coletores %}
+  <section class="card">
+    <h2>{{ c.cls.titulo }}</h2>
+    <p class="small muted">{{ c.cls.descricao }} Frequência automática: {{ c.cls.frequencia }}.</p>
+    <form method="post" action="/fontes/{{ c.nome }}/executar">
+      <button {{ 'disabled' if c.rodando }}>{{ 'Executando…' if c.rodando else 'Executar agora' }}</button>
+    </form>
+    <h3>Últimas execuções</h3>
+    {% if c.ultimas %}<ul class="lista small">
+      {% for e in c.ultimas %}<li>{{ e.inicio|data }} · <span class="pill {{ 'p-ok' if e.status == 'ok' else 'p-alta' if e.status == 'erro' else 'p-etapa' }}">{{ e.status }}</span>
+        · {{ e.itens_lidos }} lidos, {{ e.itens_novos }} novos{% if e.mensagem %}<div class="muted">{{ e.mensagem|truncate(300) }}</div>{% endif %}</li>{% endfor %}
+    </ul>{% else %}<p class="muted small">Ainda não executado.</p>{% endif %}
+  </section>
+{% endfor %}
+</div>
+<section class="card" style="margin-top:16px">
+  <h2>Itens coletados recentemente</h2>
+  {% if itens %}<div class="tabela"><table><thead><tr><th>Quando</th><th>Fonte</th><th>Item</th><th>Resultado</th></tr></thead><tbody>
+  {% for i in itens %}<tr><td class="small">{{ i.coletado_em|data }}</td><td class="small">{{ i.coletor }}</td>
+    <td>{% if i.url %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.titulo|truncate(110) }}</a>{% else %}{{ i.titulo|truncate(110) }}{% endif %}</td>
+    <td class="small">{{ i.resultado }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="muted">Nada coletado ainda.</p>{% endif %}
+</section>
+{% endblock %}
