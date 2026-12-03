@@ -9,7 +9,7 @@
     <div class="muted">{{ [op.cargo, op.organizacao, op.setor, op.cidade]|select|join(' · ') }}</div>
   </div>
   <div class="acoes">
-    {% block acoes_extra %}{% endblock %}
+    <form class="inline" method="post" action="{{ voltar }}/analisar" onsubmit="return confirm('Refazer a análise? Os campos de análise serão substituídos.')"><button class="btn-sec">Reanalisar</button></form>
     <a class="btn btn-sec" href="{{ voltar }}/editar">Editar</a>
     <form class="inline" method="post" action="{{ voltar }}/etapa">
       <select name="etapa" style="width:auto" onchange="this.form.submit()">

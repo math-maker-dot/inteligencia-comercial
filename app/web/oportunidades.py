@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.domain import Etapa
 from app.models import Oportunidade
+from app.services import analise
 from app.services import oportunidades as svc
 from app.web.common import limpar, lista_tags, parse_date, redirect, render
 
@@ -73,8 +74,8 @@ async def criar(request: Request, db: Session = Depends(get_session)):
     dados["analise_origem"] = "manual"
     op = svc.criar(db, **dados)
     if form.get("analisar"):
-        from app.services.analise import analisar_e_aplicar
-        analisar_e_aplicar(db, op, sobrescrever=False)
+        analise.analisar_e_aplicar(db, op, sobrescrever=False)
+        analise.criar_tarefa_proxima_acao(db, op)
     db.commit()
     return redirect(f"/oportunidades/{op.id}")
 
@@ -126,6 +127,15 @@ async def interacao(request: Request, op_id: int, db: Session = Depends(get_sess
             op.proxima_acao = prox
             op.proxima_acao_data = parse_date(form.get("proxima_acao_data"))
         db.commit()
+    return redirect(f"/oportunidades/{op.id}")
+
+
+@router.post("/{op_id}/analisar")
+def reanalisar(op_id: int, db: Session = Depends(get_session)):
+    op = _get(db, op_id)
+    analise.analisar_e_aplicar(db, op, sobrescrever=True)
+    analise.criar_tarefa_proxima_acao(db, op)
+    db.commit()
     return redirect(f"/oportunidades/{op.id}")
 
 

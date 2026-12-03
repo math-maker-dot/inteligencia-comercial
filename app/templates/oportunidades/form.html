@@ -61,7 +61,12 @@
   <label>Notas</label>
   <textarea name="notas" rows="2">{{ op.notas or '' if op }}</textarea>
 
-  {% block analisar %}{% endblock %}
+  {% if not op %}
+  <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin-top:16px">
+    <input type="checkbox" name="analisar" value="1" checked>
+    Analisar automaticamente (preenche fatos, hipóteses, serviços, prioridade, confiança, abordagem e próxima ação nos campos que você deixar em branco, e coloca a próxima ação na agenda)
+  </label>
+  {% endif %}
   <div class="acoes" style="margin-top:16px">
     <button>Salvar</button>
     <a class="btn btn-sec" href="{{ ('/oportunidades/' ~ op.id) if op else '/oportunidades' }}">Cancelar</a>
