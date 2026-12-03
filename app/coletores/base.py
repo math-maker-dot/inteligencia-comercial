@@ -114,8 +114,13 @@ def executar(db: Session, coletor: Coletor) -> Resultado:
                 dados.setdefault("etapa", Etapa.IDENTIFICADA)
                 dados.setdefault("fonte_url", a.url)
                 dados.setdefault("identificada_em", (a.publicado_em.date() if a.publicado_em else date.today()))
-                dados["chave"] = f"{coletor.nome}:{a.chave}"
-                if ops.buscar_por_chave(db, dados["chave"]) is None:
+                dados["chave"] = dados.pop("_chave_op", None) or f"{coletor.nome}:{a.chave}"
+                existente = ops.buscar_por_chave(db, dados["chave"])
+                if existente is not None:
+                    # mesma pessoa/empresa com novo sinal: registra no histórico em vez de duplicar
+                    existente.notas = ((existente.notas or "") + f"\n[{date.today():%d/%m/%Y}] Novo sinal: {a.titulo} {a.url or ''}").strip()
+                    resultado = "atualizada"
+                else:
                     op = ops.criar(db, **dados)
                     analise.analisar_e_aplicar(db, op, sobrescrever=False)
                     analise.criar_tarefa_proxima_acao(db, op)

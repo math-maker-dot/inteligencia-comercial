@@ -22,6 +22,7 @@ AGENDA = (
     ("coletor:noticias", "Notícias", dict(hour=6, minute=30)),
     ("coletor:eventos", "Eventos", dict(hour=6, minute=45)),
     ("coletor:diario_oficial", "Diários oficiais", dict(hour=7, minute=0)),
+    ("coletor:instagram", "Instagram (API oficial)", dict(hour=7, minute=10)),
     ("coletor:cnpj", "Empresas novas (CNPJ)", dict(day=8, hour=3, minute=0)),
     ("rotina:semanal", "Rotina comercial da semana", dict(day_of_week="mon", hour=6, minute=0)),
     ("relatorio:diario", "Relatório diário", dict(day_of_week="mon-fri", hour=7, minute=30)),
