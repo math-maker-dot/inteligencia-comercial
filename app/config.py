@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # Chave de API para a camada de IA opcional (Anthropic). Sem chave, o sistema usa só regras.
     anthropic_api_key: str = ""
-    anthropic_model: str = "claude-haiku-5-5"
+    anthropic_model: str = "claude-opus-5-5"  # alternativa mais barata: claude-haiku-5-5
 
     # Instagram Graph API oficial (opcional).
     instagram_access_token: str = ""
