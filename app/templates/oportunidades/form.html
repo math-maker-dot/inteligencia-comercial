@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if op else 'Nova' }} oportunidade{% endblock %}
+{% block conteudo %}
+<h1>{{ ('Editar: ' ~ op.nome) if op else 'Nova oportunidade' }}</h1>
+{% if erro %}<div class="erro">{{ erro }}</div>{% endif %}
+<div class="aviso small">Registre só informações públicas ou obtidas legitimamente. Não presuma renda, patrimônio ou perfil de investidor: separe o que é <b>fato</b> (está na fonte) do que é <b>hipótese</b> (a validar em conversa).</div>
+
+<form method="post" class="card">
+  <h2>Quem</h2>
+  <div class="campos">
+    <div><label>Nome *</label><input type="text" name="nome" required value="{{ op.nome if op }}"></div>
+    <div><label>Tipo</label><select name="tipo">
+      {% for v, l in [('pessoa','Pessoa'),('empresa','Empresa')] %}<option value="{{ v }}" {{ 'selected' if op and op.tipo == v }}>{{ l }}</option>{% endfor %}</select></div>
+    <div><label>Empresa/organização</label><input type="text" name="organizacao" value="{{ op.organizacao or '' if op }}"></div>
+    <div><label>Cargo/atividade</label><input type="text" name="cargo" value="{{ op.cargo or '' if op }}"></div>
+    <div><label>Setor</label><input type="text" name="setor" value="{{ op.setor or '' if op }}"></div>
+    <div><label>Cidade</label><input type="text" name="cidade" value="{{ op.cidade or '' if op else 'Juiz de Fora' }}"></div>
+  </div>
+  <label>Canais profissionais públicos (site, LinkedIn, Instagram da empresa...)</label>
+  <textarea name="canais" rows="2">{{ op.canais or '' if op }}</textarea>
+
+  <h2 style="margin-top:20px">Origem da informação</h2>
+  <div class="campos">
+    <div><label>Tipo de fonte</label><select name="fonte_tipo">
+      {% for f in d.TipoFonte %}<option value="{{ f.value }}" {{ 'selected' if op and op.fonte_tipo == f.value }}>{{ d.FONTES_LABEL[f] }}</option>{% endfor %}</select></div>
+    <div><label>Nome da fonte</label><input type="text" name="fonte_nome" value="{{ op.fonte_nome or '' if op }}" placeholder="ex.: Tribuna de Minas, post no LinkedIn"></div>
+    <div><label>Link</label><input type="url" name="fonte_url" value="{{ op.fonte_url or '' if op }}"></div>
+    <div><label>Identificada em</label><input type="date" name="identificada_em" value="{{ (op.identificada_em if op else hoje()).isoformat() }}"></div>
+  </div>
+
+  <h2 style="margin-top:20px">Contexto e análise</h2>
+  <label>Contexto identificado (cole aqui o trecho do perfil, post ou notícia)</label>
+  <textarea name="contexto" rows="4">{{ op.contexto or '' if op }}</textarea>
+  <div class="campos">
+    <div><label>Fatos confirmados</label><textarea name="fatos">{{ op.fatos or '' if op }}</textarea></div>
+    <div><label>Hipóteses a validar</label><textarea name="hipoteses">{{ op.hipoteses or '' if op }}</textarea></div>
+  </div>
+  <label>Justificativa da oportunidade</label>
+  <textarea name="justificativa" rows="2">{{ op.justificativa or '' if op }}</textarea>
+  <label>Serviços potencialmente pertinentes (hipótese)</label>
+  <div class="checks">
+    {% for s in d.Servico %}<label><input type="checkbox" name="servicos" value="{{ s.value }}" {{ 'checked' if op and s.value in (op.servicos or []) }}> {{ d.SERVICOS_LABEL[s] }}</label>{% endfor %}
+  </div>
+  <div class="campos">
+    <div><label>Prioridade</label><select name="prioridade">
+      {% for n in d.Nivel %}<option value="{{ n.value }}" {{ 'selected' if (op.prioridade if op else 'media') == n.value }}>{{ d.NIVEL_LABEL[n] }}</option>{% endfor %}</select></div>
+    <div><label>Confiança da análise</label><select name="confianca">
+      {% for n in d.Nivel %}<option value="{{ n.value }}" {{ 'selected' if (op.confianca if op else 'media') == n.value }}>{{ d.NIVEL_LABEL[n] }}</option>{% endfor %}</select></div>
+    <div><label>Etapa</label><select name="etapa">
+      {% for e in d.Etapa %}<option value="{{ e.value }}" {{ 'selected' if op and op.etapa == e.value }}>{{ d.ETAPAS_LABEL[e] }}</option>{% endfor %}</select></div>
+  </div>
+  <label>Sugestão de abordagem</label>
+  <textarea name="abordagem" rows="3">{{ op.abordagem or '' if op }}</textarea>
+
+  <h2 style="margin-top:20px">Próximo passo</h2>
+  <div class="campos">
+    <div><label>Próxima ação recomendada</label><input type="text" name="proxima_acao" value="{{ op.proxima_acao or '' if op }}"></div>
+    <div><label>Data</label><input type="date" name="proxima_acao_data" value="{{ op.proxima_acao_data.isoformat() if op and op.proxima_acao_data }}"></div>
+    <div><label>Tags (separadas por vírgula)</label><input type="text" name="tags" value="{{ (op.tags or [])|join(', ') if op }}"></div>
+  </div>
+  <label>Notas</label>
+  <textarea name="notas" rows="2">{{ op.notas or '' if op }}</textarea>
+
+  {% block analisar %}{% endblock %}
+  <div class="acoes" style="margin-top:16px">
+    <button>Salvar</button>
+    <a class="btn btn-sec" href="{{ ('/oportunidades/' ~ op.id) if op else '/oportunidades' }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

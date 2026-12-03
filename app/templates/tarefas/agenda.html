@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tarefa_item %}
+{% block titulo %}Agenda{% endblock %}
+{% block conteudo %}
+<div class="topo"><h1>Agenda de prospecção e networking</h1>{% block topo_extra %}{% endblock %}</div>
+
+<div class="grid">
+  <div>
+  {% for chave, titulo in [('atrasadas','Atrasadas'),('hoje','Hoje'),('semana','Próximos 7 dias'),('depois','Mais adiante'),('sem_data','Sem data')] %}
+    {% if grupos[chave] %}
+    <section class="card">
+      <h2>{{ titulo }} <span class="muted small">({{ grupos[chave]|length }})</span></h2>
+      <ul class="lista">{% for t in grupos[chave] %}{{ tarefa_item(t, '/agenda') }}{% endfor %}</ul>
+    </section>
+    {% endif %}
+  {% endfor %}
+  {% if not (grupos.atrasadas or grupos.hoje or grupos.semana or grupos.depois or grupos.sem_data) %}
+    <section class="card"><p class="muted">Nenhuma tarefa pendente.</p></section>
+  {% endif %}
+  </div>
+
+  <section class="card" style="align-self:start">
+    <h2>Nova tarefa</h2>
+    <form method="post" action="/agenda/nova">
+      <label>Título</label><input type="text" name="titulo" required>
+      <label>Objetivo</label><input type="text" name="objetivo" placeholder="o que você quer alcançar">
+      <label>Descrição</label><textarea name="descricao" rows="2"></textarea>
+      <div class="campos">
+        <div><label>Tipo</label><select name="tipo">{% for t in d.TipoTarefa %}<option value="{{ t.value }}">{{ d.TAREFAS_LABEL[t] }}</option>{% endfor %}</select></div>
+        <div><label>Prioridade</label><select name="prioridade">{% for n in d.Nivel %}<option value="{{ n.value }}" {{ 'selected' if n.value == 'media' }}>{{ d.NIVEL_LABEL[n] }}</option>{% endfor %}</select></div>
+        <div><label>Vencimento</label><input type="date" name="vencimento" value="{{ hoje().isoformat() }}"></div>
+      </div>
+      <p><button>Adicionar</button></p>
+    </form>
+  </section>
+</div>
+{% endblock %}

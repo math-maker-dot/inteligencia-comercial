@@ -1,0 +1,23 @@
+{% macro prio(v) %}<span class="pill p-{{ v }}">{{ label(d.NIVEL_LABEL, v) }}</span>{% endmacro %}
+{% macro etapa(v) %}<span class="pill p-etapa">{{ label(d.ETAPAS_LABEL, v) }}</span>{% endmacro %}
+{% macro servicos(lista) %}{% for s in lista or [] %}<span class="tag">{{ label(d.SERVICOS_LABEL, s) }}</span>{% endfor %}{% endmacro %}
+
+{% macro tarefa_item(t, voltar) %}
+<li>
+  <div class="acoes" style="justify-content: space-between">
+    <div>
+      {{ prio(t.prioridade) }} <b>{{ t.titulo }}</b>
+      <span class="muted small">· {{ label(d.TAREFAS_LABEL, t.tipo) }}{% if t.vencimento %} · {{ t.vencimento|data }}{% endif %}{% if t.origem != 'manual' %} · sugerida pelo agente{% endif %}</span>
+      {% if t.oportunidade %}<div class="small">Oportunidade: <a href="/oportunidades/{{ t.oportunidade.id }}">{{ t.oportunidade.nome }}</a></div>{% endif %}
+      {% if t.evento %}<div class="small">Evento: <a href="/eventos/{{ t.evento.id }}">{{ t.evento.titulo }}</a></div>{% endif %}
+      {% if t.objetivo %}<div class="small"><b>Objetivo:</b> {{ t.objetivo }}</div>{% endif %}
+      {% if t.descricao %}<div class="small muted bloco">{{ t.descricao }}</div>{% endif %}
+    </div>
+    <div class="acoes">
+      <form class="inline" method="post" action="/agenda/{{ t.id }}/concluir"><input type="hidden" name="voltar" value="{{ voltar }}"><button class="btn-peq">Feita</button></form>
+      <form class="inline" method="post" action="/agenda/{{ t.id }}/adiar"><input type="hidden" name="voltar" value="{{ voltar }}"><input type="date" name="vencimento" style="width:auto" required><button class="btn-peq btn-sec">Adiar</button></form>
+      <form class="inline" method="post" action="/agenda/{{ t.id }}/cancelar"><input type="hidden" name="voltar" value="{{ voltar }}"><button class="btn-peq btn-perigo">Cancelar</button></form>
+    </div>
+  </div>
+</li>
+{% endmacro %}

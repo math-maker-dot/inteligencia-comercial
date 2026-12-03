@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import prio, etapa, servicos, tarefa_item %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Hoje, {{ hoje()|data }}</h1>
+  <div class="acoes">
+    <a class="btn" href="/oportunidades/nova">Nova oportunidade</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span class="muted small">Oportunidades ativas</span><b>{{ total_ativas }}</b></div>
+  <div class="kpi"><span class="muted small">Tarefas atrasadas</span><b>{{ grupos.atrasadas|length }}</b></div>
+  <div class="kpi"><span class="muted small">Tarefas para hoje</span><b>{{ grupos.hoje|length }}</b></div>
+  <div class="kpi"><span class="muted small">Follow-ups vencidos</span><b>{{ follow_ups|length }}</b></div>
+  {% block kpis_extra %}{% endblock %}
+</div>
+
+<div class="grid">
+  <section class="card">
+    <h2>Tarefas de hoje e atrasadas</h2>
+    {% set lista = grupos.atrasadas + grupos.hoje %}
+    {% if lista %}<ul class="lista">{% for t in lista %}{{ tarefa_item(t, '/') }}{% endfor %}</ul>
+    {% else %}<p class="muted">Nada pendente para hoje.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Follow-ups vencidos</h2>
+    {% if follow_ups %}<ul class="lista">
+      {% for o in follow_ups %}<li>
+        <a href="/oportunidades/{{ o.id }}"><b>{{ o.nome }}</b></a> {{ etapa(o.etapa) }}
+        <div class="small">{{ o.proxima_acao or 'Sem ação definida' }} <span class="muted">· desde {{ o.proxima_acao_data|data }}</span></div>
+      </li>{% endfor %}
+    </ul>{% else %}<p class="muted">Nenhum follow-up vencido.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Oportunidades de prioridade alta</h2>
+    {% if prioritarias %}<ul class="lista">
+      {% for o in prioritarias %}<li>
+        <a href="/oportunidades/{{ o.id }}"><b>{{ o.nome }}</b></a>{% if o.organizacao %} · {{ o.organizacao }}{% endif %} {{ etapa(o.etapa) }}
+        <div class="small">{{ servicos(o.servicos) }}</div>
+        {% if o.proxima_acao %}<div class="small"><b>Próxima ação:</b> {{ o.proxima_acao }}</div>{% endif %}
+      </li>{% endfor %}
+    </ul>{% else %}<p class="muted">Nenhuma oportunidade de prioridade alta no momento.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Relacionamentos sem contato há 30+ dias</h2>
+    {% if sem_contato %}<ul class="lista">
+      {% for o in sem_contato %}<li><a href="/oportunidades/{{ o.id }}">{{ o.nome }}</a> {{ etapa(o.etapa) }}</li>{% endfor %}
+    </ul>{% else %}<p class="muted">Todos os relacionamentos estão em dia.</p>{% endif %}
+  </section>
+  {% block cards_extra %}{% endblock %}
+</div>
+{% endblock %}

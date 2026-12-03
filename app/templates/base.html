@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Inteligência Comercial{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="marca" href="/">Inteligência Comercial</a>
+    {% set p = request.url.path %}
+    <nav>
+      <a href="/" class="{{ 'ativo' if p == '/' }}">Hoje</a>
+      <a href="/oportunidades" class="{{ 'ativo' if p.startswith('/oportunidades') }}">Oportunidades</a>
+      <a href="/agenda" class="{{ 'ativo' if p.startswith('/agenda') }}">Agenda</a>
+      {% block nav_extra %}{% endblock %}
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+{% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>

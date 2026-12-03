@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import prio, etapa, servicos, tarefa_item %}
+{% block titulo %}{{ op.nome }}{% endblock %}
+{% block conteudo %}
+{% set voltar = '/oportunidades/' ~ op.id %}
+<div class="topo">
+  <div>
+    <h1>{{ op.nome }}</h1>
+    <div class="muted">{{ [op.cargo, op.organizacao, op.setor, op.cidade]|select|join(' · ') }}</div>
+  </div>
+  <div class="acoes">
+    {% block acoes_extra %}{% endblock %}
+    <a class="btn btn-sec" href="{{ voltar }}/editar">Editar</a>
+    <form class="inline" method="post" action="{{ voltar }}/etapa">
+      <select name="etapa" style="width:auto" onchange="this.form.submit()">
+        {% for e in d.Etapa %}<option value="{{ e.value }}" {{ 'selected' if op.etapa == e.value }}>{{ d.ETAPAS_LABEL[e] }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<div class="grid">
+  <section class="card">
+    <h2>Análise da oportunidade</h2>
+    <p>{{ prio(op.prioridade) }} prioridade{% if op.pontuacao %} ({{ op.pontuacao }}/100){% endif %} · confiança {{ label(d.NIVEL_LABEL, op.confianca)|lower }} · {{ etapa(op.etapa) }}
+      {% if op.analise_origem %}<span class="muted small">· análise: {{ op.analise_origem }}</span>{% endif %}</p>
+    <h3>Origem da informação</h3>
+    <p>{{ label(d.FONTES_LABEL, op.fonte_tipo) }}{% if op.fonte_nome %} · {{ op.fonte_nome }}{% endif %} · identificada em {{ op.identificada_em|data }}
+      {% if op.fonte_url %}<br><a href="{{ op.fonte_url }}" target="_blank" rel="noopener noreferrer">{{ op.fonte_url|truncate(80) }}</a>{% endif %}</p>
+    {% if op.contexto %}<h3>Contexto identificado</h3><p class="bloco">{{ op.contexto }}</p>{% endif %}
+    {% if op.fatos %}<h3>Fatos confirmados</h3><p class="bloco fato">{{ op.fatos }}</p>{% endif %}
+    {% if op.hipoteses %}<h3>Hipóteses a validar</h3><p class="bloco hipotese">{{ op.hipoteses }}</p>{% endif %}
+    {% if op.justificativa %}<h3>Justificativa</h3><p class="bloco">{{ op.justificativa }}</p>{% endif %}
+    <h3>Serviços potencialmente pertinentes</h3>
+    <p>{{ servicos(op.servicos) or '<span class="muted">Ainda não definido.</span>'|safe }}</p>
+    <p class="small muted">Hipótese de oportunidade: o cabimento só é confirmado em conversa e conforme os procedimentos aplicáveis.</p>
+  </section>
+
+  <section class="card">
+    <h2>Próxima ação</h2>
+    <p>{{ op.proxima_acao or 'Não definida' }}{% if op.proxima_acao_data %} <span class="muted">· {{ op.proxima_acao_data|data }}</span>{% endif %}</p>
+    {% if op.abordagem %}<h3>Sugestão de abordagem</h3><p class="bloco">{{ op.abordagem }}</p>{% endif %}
+    {% block aprovacoes %}{% endblock %}
+    {% if op.canais %}<h3>Canais profissionais</h3><p class="bloco small">{{ op.canais }}</p>{% endif %}
+    {% if op.tags %}<p>{% for t in op.tags %}<span class="tag">{{ t }}</span>{% endfor %}</p>{% endif %}
+    {% if op.notas %}<h3>Notas</h3><p class="bloco">{{ op.notas }}</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Registrar interação</h2>
+    <form method="post" action="{{ voltar }}/interacao">
+      <div class="campos">
+        <div><label>Data</label><input type="date" name="data" value="{{ hoje().isoformat() }}"></div>
+        <div><label>Canal</label><select name="canal">
+          {% for c in ['Presencial','LinkedIn','Instagram','WhatsApp','E-mail','Telefone','Evento','Outro'] %}<option>{{ c }}</option>{% endfor %}</select></div>
+      </div>
+      <label>O que aconteceu</label><textarea name="resumo" required rows="2"></textarea>
+      <label>Resultado / percepção</label><textarea name="resultado" rows="2"></textarea>
+      <div class="campos">
+        <div><label>Nova próxima ação</label><input type="text" name="proxima_acao"></div>
+        <div><label>Data</label><input type="date" name="proxima_acao_data"></div>
+      </div>
+      <p><button>Registrar</button></p>
+    </form>
+    <h3>Histórico</h3>
+    {% if op.interacoes %}<ul class="lista">
+      {% for i in op.interacoes %}<li><b>{{ i.data|data }}</b> <span class="muted">· {{ i.canal or '' }}</span><div class="bloco">{{ i.resumo }}</div>
+        {% if i.resultado %}<div class="small muted bloco">{{ i.resultado }}</div>{% endif %}</li>{% endfor %}
+    </ul>{% else %}<p class="muted">Nenhuma interação registrada.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Tarefas</h2>
+    {% set pend = op.tarefas|selectattr('status', 'equalto', 'pendente')|list %}
+    {% if pend %}<ul class="lista">{% for t in pend %}{{ tarefa_item(t, voltar) }}{% endfor %}</ul>{% else %}<p class="muted">Nenhuma tarefa pendente.</p>{% endif %}
+    <h3>Nova tarefa</h3>
+    <form method="post" action="/agenda/nova">
+      <input type="hidden" name="oportunidade_id" value="{{ op.id }}"><input type="hidden" name="voltar" value="{{ voltar }}">
+      <label>Título</label><input type="text" name="titulo" required>
+      <div class="campos">
+        <div><label>Tipo</label><select name="tipo">{% for t in d.TipoTarefa %}<option value="{{ t.value }}">{{ d.TAREFAS_LABEL[t] }}</option>{% endfor %}</select></div>
+        <div><label>Prioridade</label><select name="prioridade">{% for n in d.Nivel %}<option value="{{ n.value }}" {{ 'selected' if n.value == 'media' }}>{{ d.NIVEL_LABEL[n] }}</option>{% endfor %}</select></div>
+        <div><label>Vencimento</label><input type="date" name="vencimento"></div>
+      </div>
+      <p><button>Adicionar</button></p>
+    </form>
+  </section>
+</div>
+
+<form method="post" action="{{ voltar }}/excluir" style="margin-top:24px" onsubmit="return confirm('Excluir esta oportunidade e seu histórico?')">
+  <button class="btn-peq btn-perigo">Excluir oportunidade</button>
+</form>
+{% endblock %}
