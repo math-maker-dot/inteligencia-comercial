@@ -59,8 +59,9 @@ def lista(request: Request, q: str = "", etapa: str = "", prioridade: str = "", 
 
 
 @router.get("/nova")
-def nova(request: Request):
-    return render(request, "oportunidades/form.html", op=None)
+def nova(request: Request, fonte_tipo: str = "", fonte_nome: str = "", fonte_url: str = ""):
+    pre = {"fonte_tipo": fonte_tipo, "fonte_nome": fonte_nome, "fonte_url": fonte_url}
+    return render(request, "oportunidades/form.html", op=None, pre=pre)
 
 
 @router.post("/nova")

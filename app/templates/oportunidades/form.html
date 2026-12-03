@@ -22,9 +22,9 @@
   <h2 style="margin-top:20px">Origem da informação</h2>
   <div class="campos">
     <div><label>Tipo de fonte</label><select name="fonte_tipo">
-      {% for f in d.TipoFonte %}<option value="{{ f.value }}" {{ 'selected' if op and op.fonte_tipo == f.value }}>{{ d.FONTES_LABEL[f] }}</option>{% endfor %}</select></div>
-    <div><label>Nome da fonte</label><input type="text" name="fonte_nome" value="{{ op.fonte_nome or '' if op }}" placeholder="ex.: Tribuna de Minas, post no LinkedIn"></div>
-    <div><label>Link</label><input type="url" name="fonte_url" value="{{ op.fonte_url or '' if op }}"></div>
+      {% for f in d.TipoFonte %}<option value="{{ f.value }}" {{ 'selected' if (op and op.fonte_tipo == f.value) or (not op and pre and pre.fonte_tipo == f.value) }}>{{ d.FONTES_LABEL[f] }}</option>{% endfor %}</select></div>
+    <div><label>Nome da fonte</label><input type="text" name="fonte_nome" value="{{ op.fonte_nome or '' if op else (pre.fonte_nome if pre else '') }}" placeholder="ex.: Tribuna de Minas, post no LinkedIn"></div>
+    <div><label>Link</label><input type="url" name="fonte_url" value="{{ op.fonte_url or '' if op else (pre.fonte_url if pre else '') }}"></div>
     <div><label>Identificada em</label><input type="date" name="identificada_em" value="{{ (op.identificada_em if op else hoje()).isoformat() }}"></div>
   </div>
 

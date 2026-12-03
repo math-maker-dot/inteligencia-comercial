@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Eventos e networking{% endblock %}
+{% macro rel(v) %}<span class="pill {{ 'p-alta' if v >= 60 else 'p-media' if v >= 35 else 'p-baixa' }}">relevância {{ v }}</span>{% endmacro %}
+{% block conteudo %}
+<div class="topo"><h1>Eventos e networking</h1>
+  <a class="btn btn-sec" href="/eventos?todos={{ 0 if todos else 1 }}">{{ 'Ocultar descartados' if todos else 'Mostrar descartados' }}</a></div>
+<div class="grid">
+  <section class="card">
+    <h2>Próximos eventos</h2>
+    {% if eventos %}<ul class="lista">
+    {% for e in eventos %}<li>
+      <div class="acoes" style="justify-content:space-between">
+        <div>{{ rel(e.relevancia) }} <a href="/eventos/{{ e.id }}"><b>{{ e.titulo }}</b></a>
+          <div class="small muted">{{ e.inicio|data if e.inicio else 'Data a confirmar' }}{% if e.local or e.cidade %} · {{ [e.local, e.cidade]|select|join(', ') }}{% endif %} · {{ label(d.EVENTOS_LABEL, e.status) }}</div>
+          {% if e.publico %}<div class="small">Público: {{ e.publico }}</div>{% endif %}</div>
+        {% if e.status == 'sugerido' %}<div class="acoes">
+          <form class="inline" method="post" action="/eventos/{{ e.id }}/status"><input type="hidden" name="voltar" value="/eventos"><button class="btn-peq" name="status" value="interesse">Tenho interesse</button></form>
+          <form class="inline" method="post" action="/eventos/{{ e.id }}/status"><input type="hidden" name="voltar" value="/eventos"><button class="btn-peq btn-perigo" name="status" value="descartado">Descartar</button></form>
+        </div>{% endif %}
+      </div></li>{% endfor %}
+    </ul>{% else %}<p class="muted">Nenhum evento encontrado ainda. Rode o coletor em <a href="/fontes">Fontes</a> ou cadastre ao lado.</p>{% endif %}
+  </section>
+  <div>
+  <section class="card">
+    <h2>Cadastrar evento</h2>
+    <form method="post" action="/eventos/novo">
+      <label>Título</label><input type="text" name="titulo" required>
+      <div class="campos">
+        <div><label>Início</label><input type="datetime-local" name="inicio"></div>
+        <div><label>Cidade</label><input type="text" name="cidade" value="Juiz de Fora"></div>
+      </div>
+      <label>Local</label><input type="text" name="local">
+      <label>Organizador</label><input type="text" name="organizador">
+      <label>Link</label><input type="url" name="url">
+      <label>Descrição</label><textarea name="descricao" rows="2"></textarea>
+      <p><button>Cadastrar e avaliar</button></p>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Comunidades para acompanhar</h2>
+    <p class="small muted">Entidades de Juiz de Fora com agenda recorrente de relacionamento. Acompanhe as agendas delas e cadastre aqui os eventos que encontrar.</p>
+    <ul class="lista small">{% for nome, desc in comunidades %}<li><b>{{ nome }}</b><div class="muted">{{ desc }}</div></li>{% endfor %}</ul>
+  </section>
+  </div>
+</div>
+{% endblock %}

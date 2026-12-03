@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.services import oportunidades as ops
-from app.services import tarefas
+from app.services import eventos, tarefas
 from app.web.common import render
 
 router = APIRouter()
@@ -21,4 +21,5 @@ def painel(request: Request, db: Session = Depends(get_session)):
         sem_contato=ops.sem_contato_ha(db, 30)[:8],
         contagem=ops.contagem_por_etapa(db),
         total_ativas=len(ativas),
+        eventos=[e for e in eventos.proximos(db) if e.status != 'descartado'][:6],
     )
