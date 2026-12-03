@@ -39,7 +39,11 @@
   <section class="card">
     <h2>Próxima ação</h2>
     <p>{{ op.proxima_acao or 'Não definida' }}{% if op.proxima_acao_data %} <span class="muted">· {{ op.proxima_acao_data|data }}</span>{% endif %}</p>
-    {% if op.abordagem %}<h3>Sugestão de abordagem</h3><p class="bloco">{{ op.abordagem }}</p>{% endif %}
+    {% if op.abordagem %}<h3>Sugestão de abordagem</h3><p class="bloco">{{ op.abordagem }}</p>
+      {% if not op.aprovacoes|selectattr('status', 'in', ['pendente','aprovada'])|list %}
+      <form method="post" action="{{ voltar }}/propor"><button class="btn-peq btn-sec">Enviar rascunho para a fila de aprovação</button></form>
+      {% else %}<p class="small"><a href="/aprovacoes">Rascunho na fila de aprovação →</a></p>{% endif %}
+    {% endif %}
     {% block aprovacoes %}{% endblock %}
     {% if op.canais %}<h3>Canais profissionais</h3><p class="bloco small">{{ op.canais }}</p>{% endif %}
     {% if op.tags %}<p>{% for t in op.tags %}<span class="tag">{{ t }}</span>{% endfor %}</p>{% endif %}

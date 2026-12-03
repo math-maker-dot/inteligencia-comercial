@@ -10,3 +10,4 @@ feedparser==6.0.14
 pytest==9.2.0
 anthropic==2.16.0
 beautifulsoup4==4.15.0
+Markdown==3.11.4

@@ -15,7 +15,10 @@
       <a href="/" class="{{ 'ativo' if p == '/' }}">Hoje</a>
       <a href="/oportunidades" class="{{ 'ativo' if p.startswith('/oportunidades') }}">Oportunidades</a>
       <a href="/agenda" class="{{ 'ativo' if p.startswith('/agenda') }}">Agenda</a>
+      {% set npend = pendentes_aprovacao() %}
+      <a href="/aprovacoes" class="{{ 'ativo' if p.startswith('/aprovacoes') }}">Aprovações{% if npend %}<span class="badge-n">{{ npend }}</span>{% endif %}</a>
       <a href="/eventos" class="{{ 'ativo' if p.startswith('/eventos') }}">Eventos</a>
+      <a href="/relatorios" class="{{ 'ativo' if p.startswith('/relatorios') }}">Relatórios</a>
       <a href="/fontes" class="{{ 'ativo' if p.startswith('/fontes') }}">Fontes</a>
       {% block nav_extra %}{% endblock %}
     </nav>

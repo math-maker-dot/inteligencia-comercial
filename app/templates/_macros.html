@@ -7,7 +7,7 @@
   <div class="acoes" style="justify-content: space-between">
     <div>
       {{ prio(t.prioridade) }} <b>{{ t.titulo }}</b>
-      <span class="muted small">· {{ label(d.TAREFAS_LABEL, t.tipo) }}{% if t.vencimento %} · {{ t.vencimento|data }}{% endif %}{% if t.origem != 'manual' %} · sugerida pelo agente{% endif %}</span>
+      <span class="muted small">· {{ label(d.TAREFAS_LABEL, t.tipo) }}{% if t.vencimento %} · {{ t.vencimento|data }}{% endif %}{% if t.origem == 'agente' %} · sugerida pelo agente{% elif t.origem == 'rotina' %} · rotina semanal{% endif %}</span>
       {% if t.oportunidade %}<div class="small">Oportunidade: <a href="/oportunidades/{{ t.oportunidade.id }}">{{ t.oportunidade.nome }}</a></div>{% endif %}
       {% if t.evento %}<div class="small">Evento: <a href="/eventos/{{ t.evento.id }}">{{ t.evento.titulo }}</a></div>{% endif %}
       {% if t.objetivo %}<div class="small"><b>Objetivo:</b> {{ t.objetivo }}</div>{% endif %}

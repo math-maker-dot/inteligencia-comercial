@@ -20,6 +20,11 @@
 {% endfor %}
 </div>
 <section class="card" style="margin-top:16px">
+  <h2>Automação</h2>
+  {% if agenda %}<ul class="lista small">{% for nome, quando in agenda %}<li><b>{{ nome }}</b> · próxima execução: {{ quando|data }}</li>{% endfor %}</ul>
+  {% else %}<p class="muted small">Agendador desligado (IC_SCHEDULER_ENABLED=false). Use o CLI no agendador do sistema operacional — veja o README.</p>{% endif %}
+</section>
+<section class="card" style="margin-top:16px">
   <h2>Itens coletados recentemente</h2>
   {% if itens %}<div class="tabela"><table><thead><tr><th>Quando</th><th>Fonte</th><th>Item</th><th>Resultado</th></tr></thead><tbody>
   {% for i in itens %}<tr><td class="small">{{ i.coletado_em|data }}</td><td class="small">{{ i.coletor }}</td>

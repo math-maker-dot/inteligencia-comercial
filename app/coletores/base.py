@@ -119,6 +119,9 @@ def executar(db: Session, coletor: Coletor) -> Resultado:
                     op = ops.criar(db, **dados)
                     analise.analisar_e_aplicar(db, op, sobrescrever=False)
                     analise.criar_tarefa_proxima_acao(db, op)
+                    if op.prioridade != "baixa":
+                        from app.services import aprovacoes
+                        aprovacoes.propor_abordagem(db, op)
                     res.criados.append(op)
                     resultado = "oportunidade"
             elif a.tipo == "evento":

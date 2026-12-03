@@ -42,7 +42,8 @@ def fontes(request: Request, db: Session = Depends(get_session)):
                                   .order_by(ExecucaoColetor.id.desc()).limit(5)))
         info.append({"nome": nome, "cls": cls, "ultimas": ultimas, "rodando": nome in _rodando})
     itens = list(db.scalars(select(ItemColetado).order_by(ItemColetado.id.desc()).limit(40)))
-    return render(request, "fontes.html", coletores=info, itens=itens)
+    from app import agendador
+    return render(request, "fontes.html", coletores=info, itens=itens, agenda=agendador.proximas_execucoes())
 
 
 @router.post("/{nome}/executar")
