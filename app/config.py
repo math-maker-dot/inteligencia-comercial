@@ -40,7 +40,37 @@ class Settings(BaseSettings):
     # URL de webhook que recebe oportunidades aprovadas para integração (opcional).
     webhook_url: str = ""
 
+    # --- Coletores ---
+    # Notícias: buscas no Google News RSS (separadas por "|") e feeds RSS locais (separados por ",").
+    noticias_buscas: str = (
+        '"Juiz de Fora" inaugura|"Juiz de Fora" nova unidade|"Juiz de Fora" expansão empresa|'
+        '"Juiz de Fora" investimento empresa|"Juiz de Fora" empresário|"Juiz de Fora" assume diretoria|'
+        '"Zona da Mata" empresa inaugura'
+    )
+    noticias_feeds: str = "https://tribunademinas.com.br/feed/,https://g1.globo.com/rss/g1/mg/zona-da-mata/"
+    noticias_dias: int = 15  # ignora notícias mais antigas que isso
+
+    # Querido Diário (diários oficiais). Código IBGE de Juiz de Fora = 3136702.
+    diario_territorios: str = "3136702"
+    diario_buscas: str = "inauguração|ampliação|homologação"
+    diario_dias: int = 15
+
+    # Dados abertos CNPJ (Receita Federal). Veja o README para obter o endereço atual.
+    cnpj_base_url: str = "https://arquivos.receitafederal.gov.br/public.php/webdav/"
+    cnpj_token: str = ""  # token do compartilhamento público (usuário do Basic auth), se exigido
+    cnpj_pasta_local: str = ""  # alternativa: pasta com os .zip já baixados
+    cnpj_cidades: str = "Juiz de Fora"  # municípios monitorados (nomes, separados por vírgula)
+    cnpj_codigos_municipio: str = ""  # opcional: códigos da Receita, se quiser fixar (JF = 4733)
+    cnpj_dias: int = 45  # empresas com início de atividade nos últimos N dias
+    cnpj_incluir_mei: bool = False
+    cnpj_cnaes: str = ""  # prefixos de CNAE de interesse (vazio = todos), ex.: "86,6911,6920,41,71"
+    cnpj_limite: int = 300  # máximo de oportunidades criadas por execução
+
     user_agent: str = "InteligenciaComercialBot/1.0 (uso pessoal; respeita robots.txt)"
+
+    @staticmethod
+    def _lista(v: str, sep: str = ",") -> list[str]:
+        return [x.strip() for x in (v or "").split(sep) if x.strip()]
 
     @property
     def cidades(self) -> list[str]:
