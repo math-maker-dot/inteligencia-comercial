@@ -24,6 +24,7 @@ AGENDA = (
     ("coletor:diario_oficial", "Diários oficiais", dict(hour=7, minute=0)),
     ("coletor:instagram", "Instagram (API oficial)", dict(hour=7, minute=10)),
     ("coletor:cnpj", "Empresas novas (CNPJ)", dict(day=8, hour=3, minute=0)),
+    ("manutencao:eventos", "Arquivar eventos que já passaram", dict(hour=0, minute=10)),
     ("rotina:semanal", "Rotina comercial da semana", dict(day_of_week="mon", hour=6, minute=0)),
     ("relatorio:diario", "Relatório diário", dict(day_of_week="mon-fri", hour=7, minute=30)),
     ("relatorio:semanal", "Relatório semanal", dict(day_of_week="mon", hour=7, minute=40)),
@@ -39,6 +40,11 @@ def executar_job(job_id: str) -> str:
         if tipo == "coletor":
             r = coletores.executar(db, coletores.obter(nome))
             return f"{nome}: {r.lidos} lidos, {r.novos} novos"
+        if job_id == "manutencao:eventos":
+            from app.services import eventos
+            n = eventos.arquivar_passados(db)
+            db.commit()
+            return f"eventos: {n} arquivados"
         if job_id == "rotina:semanal":
             n = rotina.gerar_semana(db)
             db.commit()
@@ -54,6 +60,13 @@ def executar_job(job_id: str) -> str:
         raise
     finally:
         db.close()
+
+
+def arquivar_eventos_passados() -> None:
+    try:
+        executar_job("manutencao:eventos")
+    except Exception:  # não impede a aplicação de abrir
+        pass
 
 
 def iniciar() -> BackgroundScheduler | None:

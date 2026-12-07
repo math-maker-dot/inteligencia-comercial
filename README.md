@@ -108,8 +108,12 @@ da manchete. Padrões como "Clínica X", "X Ltda", "o empresário Fulano" e "Ful
 órgãos públicos e nomes de lugares são descartados. Quando uma pessoa é citada, ela vira o nome da
 oportunidade e a empresa vai para "organização". Nome com baixa confiança entra "em pesquisa", com aviso.
 
-**Eventos.** A data é lida do texto ("12 de dezembro às 19h", "dia 12/12"). Eventos que já passaram,
-notícias que contam um evento encerrado ("reuniu", "aconteceu") e notícias com mais de 10 dias são descartados.
+**Eventos.** A data é lida do texto ("12 de dezembro às 19h", "dia 12/12", "nesta quinta-feira (10)"); quando
+a notícia cita várias datas, vale a primeira que ainda não passou. Horários com fuso (schema.org) são convertidos
+para o horário de Brasília. Eventos que já passaram, notícias que contam um evento encerrado ("reuniu",
+"aconteceu") e notícias com mais de 10 dias são descartados. As listas, o painel, os relatórios e a API só mostram
+eventos de hoje em diante; eventos sem data saem da lista após 10 dias. Todo dia às 0h10 (e ao abrir o sistema),
+eventos sugeridos que passaram viram "Encerrado" e tarefas de inscrição/preparação deles são canceladas.
 
 **BrasilAPI (CNPJ).** Informe o CNPJ no cadastro (ou ele é detectado no texto) e o sistema consulta a
 [BrasilAPI](https://brasilapi.com.br/docs#tag/CNPJ), que é gratuita, para preencher razão social, nome

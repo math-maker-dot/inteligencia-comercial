@@ -122,6 +122,7 @@ class StatusEvento(StrEnum):
     INSCRITO = "inscrito"
     PARTICIPOU = "participou"
     DESCARTADO = "descartado"
+    ENCERRADO = "encerrado"  # a data passou sem decisão; fica oculto das listas
 
 
 EVENTOS_LABEL = {
@@ -130,6 +131,7 @@ EVENTOS_LABEL = {
     StatusEvento.INSCRITO: "Inscrito",
     StatusEvento.PARTICIPOU: "Participei",
     StatusEvento.DESCARTADO: "Descartado",
+    StatusEvento.ENCERRADO: "Encerrado (data passou)",
 }
 
 

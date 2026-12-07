@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from urllib.parse import quote_plus
 
 import feedparser
@@ -23,6 +24,8 @@ from app.coletores.extracao import data_evento, extrair, ja_aconteceu
 from app.coletores.noticias import _data, _regional, conteudo_entry, limpar_html, link_real, url_bing, url_google
 from app.config import get_settings
 from app.services.analise import _norm
+from app.services.eventos import agora as agora_local
+from app.services.eventos import arquivar_passados
 
 TIPOS_EVENTO = {"event", "businessevent", "educationevent", "socialevent", "exhibitionevent", "festival"}
 
@@ -44,13 +47,23 @@ def _iter_jsonld(obj):
 
 
 def _dt(v) -> datetime | None:
+    """Data ISO do schema.org. Com fuso (ex.: "Z" ou "-03:00"), converte para o horário local configurado."""
     if not v or not isinstance(v, str):
         return None
     try:
-        d = datetime.fromisoformat(v.replace("Z", "+00:00"))
-        return d.replace(tzinfo=None)
+        d = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
     except ValueError:
-        return None
+        try:
+            d = datetime.fromisoformat(v.strip()[:10])
+        except ValueError:
+            return None
+    if d.tzinfo is not None:
+        try:
+            d = d.astimezone(ZoneInfo(get_settings().timezone))
+        except Exception:
+            pass
+        d = d.replace(tzinfo=None)
+    return d
 
 
 def _nome(v) -> str | None:
@@ -100,7 +113,8 @@ class ColetorEventos(Coletor):
     def coletar(self, db: Session) -> list[Achado]:
         cfg = get_settings()
         achados: dict[str, Achado] = {}
-        agora = datetime.now()
+        arquivar_passados(db)  # tira das listas o que já passou antes de buscar novidades
+        agora = agora_local()
         horizonte = agora + timedelta(days=cfg.eventos_horizonte_dias)
 
         # 1) Agendas com dados estruturados
@@ -120,9 +134,12 @@ class ColetorEventos(Coletor):
                 except Exception:
                     continue
                 for e in eventos_de_html(html, url):
-                    fim = e["fim"] or e["inicio"]
-                    if (fim and fim < agora) or (e["inicio"] and e["inicio"] > horizonte):
-                        continue  # já passou ou está longe demais
+                    if e["fim"] and e["fim"] < agora:
+                        continue  # já terminou
+                    if not e["fim"] and e["inicio"] and e["inicio"].date() < agora.date():
+                        continue  # começou antes de hoje
+                    if e["inicio"] and e["inicio"] > horizonte:
+                        continue  # longe demais
                     if e["cidade"] and not _regional(e["cidade"]) and not _regional(e["titulo"] + " " + (e["local"] or "")):
                         continue
                     k = chave_hash(_norm(e["titulo"]), e["inicio"].date().isoformat() if e["inicio"] else "")
@@ -162,7 +179,7 @@ class ColetorEventos(Coletor):
                     continue
                 if ja_aconteceu(texto):
                     continue  # notícia sobre evento que já aconteceu
-                inicio = data_evento(texto, (pub or agora).date())
+                inicio = data_evento(texto, (pub or agora).date(), agora.date())
                 if inicio and (inicio.date() < agora.date() or inicio > horizonte):
                     continue
                 titulo_limpo = titulo.rsplit(" - ", 1)[0]

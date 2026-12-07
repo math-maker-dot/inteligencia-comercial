@@ -32,7 +32,8 @@ async def criar(request: Request, db: Session = Depends(get_session)):
         return redirect("/eventos")
     ev = svc.registrar(db, titulo=titulo, organizador=limpar(f.get("organizador")), inicio=parse_datetime(f.get("inicio")),
                        local=limpar(f.get("local")), cidade=limpar(f.get("cidade")), url=limpar(f.get("url")),
-                       descricao=limpar(f.get("descricao")), fonte="cadastro manual", relevancia_minima=0)
+                       descricao=limpar(f.get("descricao")), fonte="cadastro manual", relevancia_minima=0,
+                       permitir_passado=True)
     db.commit()
     return redirect(f"/eventos/{ev.id}")
 

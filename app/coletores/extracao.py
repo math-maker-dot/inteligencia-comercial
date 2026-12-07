@@ -13,7 +13,7 @@ import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 MAI = r"[A-ZÁÂÃÀÉÊÍÓÔÕÚÇ]"
 PAL = rf"{MAI}[\wÀ-ÿ'’&-]*"
@@ -184,39 +184,82 @@ PASSADO = re.compile(r"\b(aconteceu|foi realizad[oa]|reuniu|realizou-se|encerrou
                      r"ocorreu|participaram|lotou)\b")
 
 
-def data_evento(texto: str, referencia: date | None = None) -> datetime | None:
-    """Acha a data de um evento no texto ("12 de dezembro", "12/12", "dia 12/12 às 19h")."""
-    ref = referencia or date.today()
-    t = _ascii(texto)
-    dia = mes = ano = None
-    m = re.search(r"\b(\d{1,2})(?:º|o)?\s+de\s+(" + "|".join(MESES) + r")(?:\s+de\s+(\d{4}))?", t)
-    if m:
-        dia, mes, ano = int(m.group(1)), MESES[m.group(2)], int(m.group(3)) if m.group(3) else None
-    else:
-        m = re.search(r"\b(?:dia|em|no dia|data:?)\s*(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b", t) or \
-            re.search(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b", t)
-        if m:
-            dia, mes = int(m.group(1)), int(m.group(2))
-            ano = int(m.group(3)) if m.group(3) else None
-            if ano and ano < 100:
-                ano += 2000
-    if not dia or not mes or not (1 <= mes <= 12 and 1 <= dia <= 31):
-        return None
-    if not ano:
-        ano = ref.year
-        try:
-            if (date(ano, mes, dia) - ref).days < -60:
-                ano += 1  # "15 de janeiro" lido em dezembro = ano que vem
-        except ValueError:
-            return None
-    hora = minuto = 0
-    h = re.search(r"\b(?:as|a partir das|das)\s+(\d{1,2})h(\d{2})?", t) or re.search(r"\b(\d{1,2})h(\d{2})?\b", t)
-    if h and int(h.group(1)) < 24:
-        hora, minuto = int(h.group(1)), int(h.group(2) or 0)
+DIAS_SEMANA = r"(?:segunda|terca|quarta|quinta|sexta)(?:-feira)?|sabado|domingo"
+_RE_EXTENSO = re.compile(r"\b(\d{1,2})(?:º|o)?\s+de\s+(" + "|".join(MESES) + r")(?:\s+de\s+(\d{4}))?")
+# "12/12/2026" (com ano) ou "dia 12/12", "em 12/12", "12/12, às 19h" (sem ano, só com contexto: evita frações e placares)
+_RE_COM_ANO = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b")
+_RE_SEM_ANO = re.compile(r"(?:\b(?:dia|dias|em|no dia|data:?|ate|de|" + DIAS_SEMANA + r")\s*,?\s*)(\d{1,2})/(\d{1,2})\b(?!/)"
+                         r"|\b(\d{1,2})/(\d{1,2})\b(?!/)(?=\s*,?\s*(?:as|a partir|das|\d{1,2}h))")
+# "nesta quinta-feira (11)", "no sábado (13)": estilo comum das notícias
+_RE_SEMANA = re.compile(r"\b(?:" + DIAS_SEMANA + r")\s*\((\d{1,2})\)")
+_RE_HORA = re.compile(r"\b(?:as|a partir das|das)\s+(\d{1,2})h(\d{2})?|\b(\d{1,2})h(\d{2})?\b")
+
+
+def _ano_provavel(dia: int, mes: int, ref: date) -> int | None:
     try:
-        return datetime(ano, mes, dia, hora, minuto)
+        d = date(ref.year, mes, dia)
     except ValueError:
         return None
+    return ref.year + 1 if (d - ref).days < -60 else ref.year  # "15 de janeiro" lido em dezembro = ano que vem
+
+
+def _candidatas(t: str, ref: date) -> list[tuple[int, date]]:
+    out: list[tuple[int, date]] = []
+
+    def add(pos, dia, mes, ano):
+        if not (1 <= mes <= 12 and 1 <= dia <= 31):
+            return
+        if ano and ano < 100:
+            ano += 2000
+        ano = ano or _ano_provavel(dia, mes, ref)
+        try:
+            out.append((pos, date(ano, mes, dia)))
+        except (TypeError, ValueError):
+            pass
+
+    for m in _RE_EXTENSO.finditer(t):
+        add(m.end(), int(m.group(1)), MESES[m.group(2)], int(m.group(3)) if m.group(3) else None)
+    for m in _RE_COM_ANO.finditer(t):
+        add(m.end(), int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    for m in _RE_SEM_ANO.finditer(t):
+        d, mm = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        add(m.end(), int(d), int(mm), None)
+    for m in _RE_SEMANA.finditer(t):
+        dia = int(m.group(1))
+        mes, ano = ref.month, ref.year
+        if dia < ref.day - 7:  # "(3)" lido no dia 28 = mês seguinte
+            mes, ano = (1, ano + 1) if mes == 12 else (mes + 1, ano)
+        add(m.end(), dia, mes, ano)
+    if not out:
+        for palavra, delta in (("hoje", 0), ("amanha", 1), ("depois de amanha", 2)):
+            m = re.search(rf"\b(?:acontece|sera|realiza|promove|ocorre|comeca|inicia)\w*\b[^.]{{0,40}}\b{palavra}\b", t)
+            if m:
+                out.append((m.end(), ref + timedelta(days=delta)))
+    return out
+
+
+def data_evento(texto: str, referencia: date | None = None, hoje: date | None = None) -> datetime | None:
+    """Acha a data de um evento no texto ("12 de dezembro às 19h", "dia 12/12", "nesta quinta-feira (11)").
+
+    `referencia` é a data de publicação da notícia (resolve o ano e o "amanhã"); `hoje` é usado para escolher,
+    entre várias datas citadas, a primeira que ainda não passou (ex.: "inscrições até 5/12, evento em 20/12").
+    Se todas já passaram, devolve a mais recente, e quem chama descarta o evento.
+    """
+    ref = referencia or date.today()
+    hoje = hoje or date.today()
+    t = _ascii(texto)
+    cands = _candidatas(t, ref)
+    if not cands:
+        return None
+    futuras = sorted((c for c in cands if c[1] >= hoje), key=lambda c: c[1])
+    pos, dia = futuras[0] if futuras else max(cands, key=lambda c: c[1])
+    hora = minuto = 0
+    h = _RE_HORA.search(t, pos, pos + 60) or _RE_HORA.search(t)
+    if h:
+        hh, mi = (h.group(1), h.group(2)) if h.group(1) else (h.group(3), h.group(4))
+        if int(hh) < 24:
+            hora, minuto = int(hh), int(mi or 0)
+    return datetime(dia.year, dia.month, dia.day, hora, minuto)
 
 
 def ja_aconteceu(texto: str) -> bool:
