@@ -15,6 +15,7 @@
     <div><label>Cargo/atividade</label><input type="text" name="cargo" value="{{ op.cargo or '' if op }}"></div>
     <div><label>Setor</label><input type="text" name="setor" value="{{ op.setor or '' if op }}"></div>
     <div><label>Cidade</label><input type="text" name="cidade" value="{{ op.cidade or '' if op else 'Juiz de Fora' }}"></div>
+    <div><label>CNPJ (opcional: completa os dados cadastrais pela BrasilAPI)</label><input type="text" name="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" value="{{ op.cnpj|cnpj if op and op.cnpj else '' }}"></div>
   </div>
   <label>Canais profissionais públicos (site, LinkedIn, Instagram da empresa...)</label>
   <textarea name="canais" rows="2">{{ op.canais or '' if op }}</textarea>

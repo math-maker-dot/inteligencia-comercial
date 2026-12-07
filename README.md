@@ -96,11 +96,33 @@ Todas gratuitas. Nenhuma raspagem de redes sociais.
 | Fonte | Como | Frequência | Vira |
 |---|---|---|---|
 | **Dados Abertos CNPJ** (Receita Federal) | Arquivos oficiais mensais | Mensal (dia 8) | Empresas e filiais abertas nos últimos 45 dias nos municípios monitorados (sem MEI por padrão) |
-| **Notícias** | Google News RSS + feeds RSS da Tribuna de Minas e do g1 Zona da Mata | Diária | Notícias com sinal profissional (abertura, expansão, novo cargo...) e menção à região |
-| **Diários oficiais** | API pública do [Querido Diário](https://queridodiario.ok.org.br/) | Diária | Trechos com inauguração, ampliação, homologação (entram "em pesquisa") |
-| **Eventos** | Agendas públicas com dados schema.org/Event (padrão: Sympla JF), só se o robots.txt permitir; Google News RSS | Diária | Eventos avaliados, com objetivo e roteiro |
+| **Notícias** | Google News RSS e Bing News RSS (buscas por setor e por cidade da região) + feeds RSS da Tribuna de Minas e do g1 Zona da Mata | A cada 2 h, das 7h às 21h | Notícias dos últimos 7 dias com sinal profissional (abertura, expansão, novo cargo...) e menção à região |
+| **Diários oficiais** | API pública do [Querido Diário](https://queridodiario.ok.org.br/) | Diária | Trechos com inauguração, ampliação, alvará, habite-se, homologação (entram "em pesquisa") |
+| **Eventos** | Agendas públicas com dados schema.org/Event (padrão: Sympla JF), só se o robots.txt permitir; Google News e Bing News RSS | A cada 2 h, das 7h às 21h | Eventos avaliados, com objetivo e roteiro |
 | **Instagram** (opcional) | Graph API oficial da Meta | Diária | Publicações de perfis profissionais que você escolher e de hashtags locais |
 | **LinkedIn / Facebook** | **Cadastro manual** (colar o texto) | Quando você quiser | Oportunidade analisada na hora |
+
+**Como os nomes são escolhidos.** Empresa, pessoa e cargo são extraídos do texto completo da notícia
+(manchete, resumo, conteúdo do feed e, quando o robots.txt do portal permite, o corpo da matéria), e não só
+da manchete. Padrões como "Clínica X", "X Ltda", "o empresário Fulano" e "Fulano, sócio da X" valem mais;
+órgãos públicos e nomes de lugares são descartados. Quando uma pessoa é citada, ela vira o nome da
+oportunidade e a empresa vai para "organização". Nome com baixa confiança entra "em pesquisa", com aviso.
+
+**Eventos.** A data é lida do texto ("12 de dezembro às 19h", "dia 12/12", "nesta quinta-feira (10)"); quando
+a notícia cita várias datas, vale a primeira que ainda não passou. Horários com fuso (schema.org) são convertidos
+para o horário de Brasília. Eventos que já passaram, notícias que contam um evento encerrado ("reuniu",
+"aconteceu") e notícias com mais de 10 dias são descartados. As listas, o painel, os relatórios e a API só mostram
+eventos de hoje em diante; eventos sem data saem da lista após 10 dias. Todo dia às 0h10 (e ao abrir o sistema),
+eventos sugeridos que passaram viram "Encerrado" e tarefas de inscrição/preparação deles são canceladas.
+
+**BrasilAPI (CNPJ).** Informe o CNPJ no cadastro (ou ele é detectado no texto) e o sistema consulta a
+[BrasilAPI](https://brasilapi.com.br/docs#tag/CNPJ), que é gratuita, para preencher razão social, nome
+fantasia, CNAE, sócios e administradores (QSA), endereço comercial, data de abertura e porte. As consultas
+são espaçadas (`IC_BRASILAPI_INTERVALO`), repetidas com espera em caso de limite (HTTP 429) ou instabilidade,
+e guardadas por 30 dias. Telefone, e-mail e capital social **não são guardados**, e o porte é a
+classificação cadastral da Receita: **não indica faturamento, renda ou patrimônio**. Na tela da oportunidade,
+o botão "Atualizar dados do CNPJ" refaz a consulta; os coletores consultam sozinhos os CNPJs que encontram
+(`IC_BRASILAPI_AUTO`, até `IC_BRASILAPI_MAX_POR_EXECUCAO` por execução).
 
 **Por que LinkedIn e Facebook são manuais?** Nenhuma das duas oferece API para buscar pessoas ou
 publicações de terceiros, e os termos de uso proíbem coleta automatizada. O caminho permitido é você
@@ -174,7 +196,8 @@ Com a aplicação aberta, o agendador roda sozinho (fuso America/Sao_Paulo):
 
 | Quando | O quê |
 |---|---|
-| Todo dia 6h30 / 6h45 / 7h / 7h10 | Notícias, eventos, diários oficiais, Instagram |
+| A cada 2 h, das 7h às 21h (`IC_COLETA_FREQUENTE_HORAS`) | Notícias e eventos |
+| Todo dia 7h / 7h10 | Diários oficiais, Instagram |
 | Dia 8 de cada mês, 3h | Empresas novas (CNPJ) |
 | Segunda 6h | Rotina comercial da semana (tarefas com objetivos) |
 | Seg a sex 7h30 | Relatório diário |
@@ -205,6 +228,7 @@ próprio computador; com token, use `Authorization: Bearer <token>`.
 | GET | `/api/v1/oportunidades?etapa=&prioridade=&desde=` | Lista leads (formato `inteligencia-comercial/lead@1`) |
 | GET | `/api/v1/oportunidades/{id}` | Um lead |
 | POST | `/api/v1/oportunidades` | Cria (e analisa) uma oportunidade vinda de outro sistema; `chave_externa` evita duplicidade |
+| POST | `/api/v1/oportunidades/{id}/enriquecer?cnpj=` | Completa os dados cadastrais pelo CNPJ (BrasilAPI) |
 | POST | `/api/v1/oportunidades/{id}/interacoes` | Registra resultado de contato (ex.: ligação do SDR) |
 | GET | `/api/v1/eventos`, `/api/v1/tarefas` | Agenda e eventos |
 | GET | `/api/v1/relatorios/ultimo?tipo=diario` | Último relatório em Markdown |

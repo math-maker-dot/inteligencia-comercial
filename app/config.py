@@ -48,14 +48,27 @@ class Settings(BaseSettings):
     noticias_buscas: str = (
         '"Juiz de Fora" inaugura|"Juiz de Fora" nova unidade|"Juiz de Fora" expansão empresa|'
         '"Juiz de Fora" investimento empresa|"Juiz de Fora" empresário|"Juiz de Fora" assume diretoria|'
-        '"Zona da Mata" empresa inaugura'
+        '"Zona da Mata" empresa inaugura|"Juiz de Fora" nova clínica|"Juiz de Fora" construtora lançamento|'
+        '"Juiz de Fora" startup|"Juiz de Fora" sócio fundador|"Juiz de Fora" nomeado diretor|'
+        '"Juiz de Fora" franquia inaugura|"Juiz de Fora" indústria amplia|"Juiz de Fora" médico inaugura consultório|'
+        'Ubá empresa inaugura|Muriaé empresa inaugura|Barbacena empresa inaugura|Cataguases empresa inaugura'
     )
     noticias_feeds: str = "https://tribunademinas.com.br/feed/,https://g1.globo.com/rss/g1/mg/zona-da-mata/"
-    noticias_dias: int = 15  # ignora notícias mais antigas que isso
+    noticias_dias: int = 7  # ignora notícias mais antigas que isso (também vira o filtro when:Nd)
+    # Mecanismos de busca de notícias usados nas buscas acima: "google", "bing" (RSS público) ou ambos.
+    noticias_motores: str = "google,bing"
+    # Lê a página da notícia (só quando robots.txt permite) para achar nomes no corpo do texto.
+    noticias_ler_pagina: bool = True
+    noticias_max_paginas: int = 25  # limite de páginas lidas por execução
+    # Horários das coletas frequentes de notícias e eventos (formato do cron: horas), ex.: "7-21/2".
+    coleta_frequente_horas: str = "7-21/2"
 
     # Querido Diário (diários oficiais). Código IBGE de Juiz de Fora = 3136702.
     diario_territorios: str = "3136702"
-    diario_buscas: str = "inauguração|ampliação|homologação"
+    diario_buscas: str = (
+        "inauguração|ampliação|homologação|alvará de funcionamento|licença de funcionamento|"
+        "habite-se|aprovação de projeto|licitação vencedora"
+    )
     diario_dias: int = 15
 
     # Dados abertos CNPJ (Receita Federal). Veja o README para obter o endereço atual.
@@ -75,6 +88,15 @@ class Settings(BaseSettings):
         '"Juiz de Fora" palestra empreendedorismo|"Juiz de Fora" evento empresarial|'
         '"Juiz de Fora" feira de negócios|"Juiz de Fora" networking|ACIJF evento|Sebrae "Juiz de Fora" evento'
     )
+
+    eventos_dias: int = 10  # notícias de evento mais antigas que isso são ignoradas
+    eventos_horizonte_dias: int = 120  # eventos com data além disso são ignorados
+
+    # BrasilAPI (consulta CNPJ gratuita, sem chave). Limite informal: respeite um intervalo entre consultas.
+    brasilapi_url: str = "https://brasilapi.com.br/api/cnpj/v1/"
+    brasilapi_intervalo: float = 1.5  # segundos entre consultas
+    brasilapi_auto: bool = True  # enriquece automaticamente CNPJs encontrados pelos coletores
+    brasilapi_max_por_execucao: int = 30
 
     user_agent: str = "InteligenciaComercialBot/1.0 (uso pessoal; respeita robots.txt)"
 

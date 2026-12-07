@@ -13,6 +13,7 @@ from app.web import api, aprovacoes, eventos, fontes, oportunidades, painel, rel
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    agendador.arquivar_eventos_passados()
     agendador.iniciar()
     yield
     agendador.parar()

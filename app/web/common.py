@@ -24,6 +24,15 @@ def _fmt_data(v) -> str:
 templates.env.filters["data"] = _fmt_data
 
 
+def _fmt_cnpj(v) -> str:
+    from app.services.brasilapi import formatar
+
+    return formatar(v or "")
+
+
+templates.env.filters["cnpj"] = _fmt_cnpj
+
+
 def _pendentes_aprovacao() -> int:
     from app.db import SessionLocal
     from app.services.aprovacoes import contar_pendentes

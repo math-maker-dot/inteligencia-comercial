@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.coletores.base import Achado, Coletor, chave_hash, http_client
 from app.config import get_settings
-from app.coletores.noticias import extrair_entidade, limpar_html
+from app.coletores.extracao import extrair
+from app.coletores.noticias import limpar_html
 from app.services.analise import detectar_sinais
 
 API = "https://api.queridodiario.ok.org.br/gazettes"
@@ -22,7 +23,7 @@ API = "https://api.queridodiario.ok.org.br/gazettes"
 class ColetorDiarioOficial(Coletor):
     nome = "diario_oficial"
     titulo = "Diários oficiais (Querido Diário)"
-    descricao = "Procura inaugurações, ampliações e homologações nos diários oficiais dos municípios monitorados."
+    descricao = "Procura inaugurações, ampliações, alvarás, habite-se e homologações nos diários oficiais dos municípios monitorados."
     frequencia = "diaria"
 
     def __init__(self, respostas: list[dict] | None = None):
@@ -65,7 +66,8 @@ class ColetorDiarioOficial(Coletor):
                     if chave in vistos:
                         continue
                     vistos.add(chave)
-                    entidade = extrair_entidade(texto[:200])
+                    x = extrair("", texto)
+                    entidade = x.organizacao or x.pessoa
                     achados.append(Achado(
                         chave=chave, tipo="oportunidade", titulo=texto[:140], url=g.get("url"), publicado_em=pub,
                         dados={
@@ -75,6 +77,7 @@ class ColetorDiarioOficial(Coletor):
                             "fonte_nome": f"Diário Oficial de {municipio} ({data_pub}, ed. {g.get('edition') or '-'})",
                             "contexto": texto, "etapa": "em_pesquisa",
                             "notas": "Trecho de diário oficial: confirme no documento qual empresa/pessoa é citada antes de agir.",
+                            **({"cnpj": x.cnpjs[0]} if x.cnpjs else {}),
                         },
                     ))
         return achados

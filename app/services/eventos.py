@@ -3,15 +3,44 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.domain import Nivel, StatusEvento, TipoTarefa
-from app.models import Evento
+from app.domain import Nivel, StatusEvento, StatusTarefa, TipoTarefa
+from app.models import Evento, Tarefa
 from app.services import tarefas
 from app.services.analise import _norm
+
+def agora() -> datetime:
+    """Data e hora locais no fuso configurado (America/Sao_Paulo), sem tzinfo, como no banco."""
+    try:
+        return datetime.now(ZoneInfo(get_settings().timezone)).replace(tzinfo=None)
+    except Exception:  # fuso inválido ou sem base tzdata
+        return datetime.now()
+
+
+def hoje() -> date:
+    return agora().date()
+
+
+def ja_passou(ev: Evento, ref: datetime | None = None) -> bool:
+    """Evento encerrado: terminou (fim) ou começou antes de hoje (início sem fim).
+
+    Sem data: notícias de evento "data a confirmar" sugeridas pelo sistema expiram depois de
+    IC_EVENTOS_DIAS, para não ficarem para sempre na lista.
+    """
+    ref = ref or agora()
+    if ev.fim:
+        return ev.fim < ref
+    if ev.inicio:
+        return ev.inicio.date() < ref.date()
+    if ev.status == StatusEvento.SUGERIDO and ev.created_at:
+        return ev.created_at < ref - timedelta(days=get_settings().eventos_dias)
+    return False
+
 
 # (padrão, peso, público esperado)
 TEMAS = (
@@ -34,7 +63,7 @@ NEGATIVOS = (r"\bshow\b|balada|festa|infantil|religios|culto|missa|corrida|marat
 def avaliar(titulo: str, descricao: str | None = None, cidade: str | None = None, inicio: datetime | None = None,
             organizador: str | None = None, hoje: date | None = None) -> dict:
     """Pontua a relevância de networking (0-100) e explica o porquê."""
-    hoje = hoje or date.today()
+    hoje = hoje or globals()["hoje"]()
     cfg = get_settings()
     texto = _norm(" ".join(filter(None, [titulo, descricao, organizador])))
     pontos, publicos, motivos = 0, [], []
@@ -79,9 +108,14 @@ def objetivo_e_plano(ev: Evento) -> tuple[str, str]:
     return objetivo, plano
 
 
-def registrar(db: Session, *, chave: str | None = None, titulo: str, **dados) -> Evento | None:
-    """Cria o evento já avaliado. Retorna None se a chave já existir ou se a relevância for muito baixa."""
+def registrar(db: Session, *, chave: str | None = None, titulo: str, permitir_passado: bool = False,
+              **dados) -> Evento | None:
+    """Cria o evento já avaliado. Retorna None se a chave já existir, se o evento já passou
+    (salvo no cadastro manual) ou se a relevância for muito baixa."""
     if chave and db.scalar(select(Evento.id).where(Evento.chave == chave)):
+        return None
+    fim = dados.get("fim") or dados.get("inicio")
+    if not permitir_passado and fim and (fim < agora() if dados.get("fim") else fim.date() < hoje()):
         return None
     campos = {k: v for k, v in dados.items() if k in {"organizador", "inicio", "fim", "local", "cidade", "url", "fonte", "descricao", "status"}}
     av = avaliar(titulo, campos.get("descricao"), campos.get("cidade"), campos.get("inicio"), campos.get("organizador"))
@@ -127,13 +161,32 @@ def mudar_status(db: Session, ev: Evento, status: str) -> None:
 
 
 def proximos(db: Session, *, incluir_descartados: bool = False) -> list[Evento]:
-    q = select(Evento)
+    """Só eventos de hoje em diante (fuso configurado). Os que já passaram nunca aparecem aqui."""
+    q = select(Evento).where(Evento.status != StatusEvento.ENCERRADO)
     if not incluir_descartados:
         q = q.where(Evento.status != StatusEvento.DESCARTADO)
-    evs = list(db.scalars(q))
-    agora = datetime.now()
-    futuros = [e for e in evs if e.inicio is None or e.inicio >= agora - timedelta(hours=12)]
-    return sorted(futuros, key=lambda e: (e.inicio is None, e.inicio or agora, -e.relevancia))
+    ref = agora()
+    futuros = [e for e in db.scalars(q) if not ja_passou(e, ref)]
+    return sorted(futuros, key=lambda e: (e.inicio is None, e.inicio or ref, -e.relevancia))
+
+
+def arquivar_passados(db: Session) -> int:
+    """Marca como encerrados os eventos sugeridos que já passaram e cancela tarefas que perderam o sentido
+    (inscrição e preparação de eventos encerrados). Eventos em que você marcou interesse ou inscrição
+    mantêm o status, para você registrar se participou e fazer o follow-up."""
+    ref = agora()
+    n = 0
+    for ev in db.scalars(select(Evento).where(Evento.status.notin_([StatusEvento.ENCERRADO, StatusEvento.PARTICIPOU]))):
+        if not ja_passou(ev, ref):
+            continue
+        if ev.status == StatusEvento.SUGERIDO:
+            ev.status = StatusEvento.ENCERRADO
+            n += 1
+        for t in db.scalars(select(Tarefa).where(Tarefa.evento_id == ev.id, Tarefa.status == StatusTarefa.PENDENTE)):
+            if (t.chave or "").endswith((":inscricao", ":preparo")):
+                t.status = StatusTarefa.CANCELADA
+    db.flush()
+    return n
 
 
 # Organizações de networking conhecidas em Juiz de Fora. Servem de ponto de partida para

@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.domain import Etapa
 from app.models import Oportunidade
-from app.services import analise, aprovacoes
+from urllib.parse import quote
+
+from app.services import analise, aprovacoes, brasilapi
 from app.services import oportunidades as svc
 from app.web.common import limpar, lista_tags, parse_date, redirect, render
 
@@ -19,6 +21,15 @@ def _get(db: Session, op_id: int) -> Oportunidade:
     return op
 
 
+def _enriquecer(db: Session, op: Oportunidade, *, forcar: bool = False) -> str:
+    """Consulta a BrasilAPI e devolve a mensagem para a tela (sucesso ou motivo da falha)."""
+    try:
+        e = brasilapi.enriquecer(db, op, forcar=forcar)
+    except brasilapi.ErroBrasilAPI as erro:
+        return f"Não foi possível consultar o CNPJ: {erro}"
+    return f"Dados cadastrais do CNPJ {brasilapi.formatar(e.cnpj)} incluídos em Fatos confirmados."
+
+
 def _dados_form(form) -> dict:
     return {
         "nome": (form.get("nome") or "").strip(),
@@ -27,6 +38,7 @@ def _dados_form(form) -> dict:
         "cargo": limpar(form.get("cargo")),
         "setor": limpar(form.get("setor")),
         "cidade": limpar(form.get("cidade")),
+        "cnpj": brasilapi.limpar_cnpj(form.get("cnpj")) or None,
         "fonte_tipo": form.get("fonte_tipo") or "manual",
         "fonte_nome": limpar(form.get("fonte_nome")),
         "fonte_url": limpar(form.get("fonte_url")),
@@ -94,18 +106,33 @@ async def criar(request: Request, db: Session = Depends(get_session)):
     if not dados["identificada_em"]:
         dados.pop("identificada_em")
     dados["analise_origem"] = "manual"
+    if not dados["cnpj"]:
+        achados = brasilapi.cnpjs_validos(f"{dados.get('contexto') or ''} {dados.get('fatos') or ''}")
+        dados["cnpj"] = achados[0] if achados else None
     op = svc.criar(db, **dados)
+    aviso = _enriquecer(db, op) if op.cnpj else ""
     if form.get("analisar"):
         analise.analisar_e_aplicar(db, op, sobrescrever=False)
         analise.criar_tarefa_proxima_acao(db, op)
     aprovacoes.propor_abordagem(db, op)
     db.commit()
-    return redirect(f"/oportunidades/{op.id}")
+    return redirect(f"/oportunidades/{op.id}" + (f"?aviso={quote(aviso)}" if aviso else ""))
 
 
 @router.get("/{op_id}")
-def detalhe(request: Request, op_id: int, db: Session = Depends(get_session)):
-    return render(request, "oportunidades/detalhe.html", op=_get(db, op_id))
+def detalhe(request: Request, op_id: int, aviso: str = "", db: Session = Depends(get_session)):
+    return render(request, "oportunidades/detalhe.html", op=_get(db, op_id), aviso=aviso[:300])
+
+
+@router.post("/{op_id}/enriquecer")
+def enriquecer(op_id: int, db: Session = Depends(get_session)):
+    op = _get(db, op_id)
+    if not op.cnpj:
+        aviso = "Informe o CNPJ em Editar antes de consultar."
+    else:
+        aviso = _enriquecer(db, op, forcar=True)
+        db.commit()
+    return redirect(f"/oportunidades/{op.id}?aviso={quote(aviso)}")
 
 
 @router.get("/{op_id}/editar")
