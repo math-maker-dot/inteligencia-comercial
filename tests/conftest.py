@@ -7,6 +7,9 @@ _tmp = tempfile.mkdtemp()
 os.environ["IC_DATABASE_URL"] = f"sqlite:///{_tmp}/teste.db"
 os.environ["IC_SCHEDULER_ENABLED"] = "false"
 os.environ["IC_ANTHROPIC_API_KEY"] = ""
+os.environ["IC_BRASILAPI_AUTO"] = "false"
+os.environ["IC_BRASILAPI_INTERVALO"] = "0"
+os.environ["IC_NOTICIAS_LER_PAGINA"] = "false"
 
 from fastapi.testclient import TestClient  # noqa: E402
 

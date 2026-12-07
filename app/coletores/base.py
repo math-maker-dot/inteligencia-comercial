@@ -48,7 +48,7 @@ class Coletor:
     nome: str = "base"
     titulo: str = "Coletor"
     descricao: str = ""
-    frequencia: str = "diaria"  # diaria | semanal | mensal
+    frequencia: str = "diaria"  # varias_vezes_ao_dia | diaria | semanal | mensal
 
     def coletar(self, db: Session) -> list[Achado]:  # pragma: no cover - interface
         raise NotImplementedError
@@ -102,6 +102,8 @@ def executar(db: Session, coletor: Coletor) -> Resultado:
     db.add(ex)
     db.commit()
     res = Resultado()
+    cfg = get_settings()
+    enriquecidas = 0
     try:
         achados = coletor.coletar(db)
         res.lidos = len(achados)
@@ -122,6 +124,9 @@ def executar(db: Session, coletor: Coletor) -> Resultado:
                     resultado = "atualizada"
                 else:
                     op = ops.criar(db, **dados)
+                    if op.cnpj and cfg.brasilapi_auto and enriquecidas < cfg.brasilapi_max_por_execucao:
+                        enriquecidas += 1
+                        _enriquecer_cnpj(db, op, res)
                     analise.analisar_e_aplicar(db, op, sobrescrever=False)
                     analise.criar_tarefa_proxima_acao(db, op)
                     if op.prioridade != "baixa":
@@ -152,6 +157,18 @@ def executar(db: Session, coletor: Coletor) -> Resultado:
     ex.itens_novos = res.novos
     db.commit()
     return res
+
+
+def _enriquecer_cnpj(db: Session, op, res: Resultado) -> None:
+    """Completa a oportunidade com os dados cadastrais da BrasilAPI. Falhas não interrompem a coleta."""
+    from app.services import brasilapi
+
+    try:
+        brasilapi.enriquecer(db, op)
+    except brasilapi.LimiteExcedido as e:
+        res.mensagens.append(str(e))
+    except brasilapi.ErroBrasilAPI as e:
+        log.info("BrasilAPI: %s", e)
 
 
 def _serializavel(d: dict) -> dict:

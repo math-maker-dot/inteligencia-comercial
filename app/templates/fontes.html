@@ -7,7 +7,7 @@
 {% for c in coletores %}
   <section class="card">
     <h2>{{ c.cls.titulo }}</h2>
-    <p class="small muted">{{ c.cls.descricao }} Frequência automática: {{ c.cls.frequencia }}.</p>
+    <p class="small muted">{{ c.cls.descricao }} Frequência automática: {{ c.cls.frequencia|replace('_', ' ') }}.</p>
     <form method="post" action="/fontes/{{ c.nome }}/executar">
       <button {{ 'disabled' if c.rodando }}>{{ 'Executando…' if c.rodando else 'Executar agora' }}</button>
     </form>

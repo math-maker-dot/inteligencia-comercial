@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_session
 from app.models import Oportunidade, Relatorio
-from app.services import analise, aprovacoes, eventos, integracao, tarefas
+from app.services import analise, aprovacoes, brasilapi, eventos, integracao, tarefas
 from app.services import oportunidades as ops
 
 
@@ -36,6 +36,7 @@ class NovaOportunidade(BaseModel):
     cargo: str | None = None
     setor: str | None = None
     cidade: str | None = None
+    cnpj: str | None = Field(None, description="Se informado, os dados cadastrais são completados pela BrasilAPI")
     fonte_tipo: str = "indicacao"
     fonte_nome: str | None = None
     fonte_url: str | None = None
@@ -81,11 +82,37 @@ def criar(body: NovaOportunidade, db: Session = Depends(get_session)):
         if existente:
             return integracao.lead(existente)
         dados["chave"] = chave
+    dados["cnpj"] = brasilapi.limpar_cnpj(dados.get("cnpj")) or None
     o = ops.criar(db, **dados)
+    if o.cnpj:
+        try:
+            brasilapi.enriquecer(db, o)
+        except brasilapi.ErroBrasilAPI:
+            pass  # a oportunidade é criada mesmo sem os dados cadastrais; use /enriquecer depois
     if body.analisar:
         analise.analisar_e_aplicar(db, o, sobrescrever=False)
         analise.criar_tarefa_proxima_acao(db, o)
         aprovacoes.propor_abordagem(db, o)
+    db.commit()
+    return integracao.lead(o)
+
+
+@router.post("/oportunidades/{op_id}/enriquecer")
+def enriquecer(op_id: int, cnpj: str | None = None, db: Session = Depends(get_session)):
+    """Completa a oportunidade com razão social, CNAE, sócios, endereço, abertura e porte (BrasilAPI)."""
+    o = db.get(Oportunidade, op_id)
+    if not o:
+        raise HTTPException(404)
+    try:
+        brasilapi.enriquecer(db, o, cnpj=cnpj, forcar=True)
+    except brasilapi.CNPJInvalido as e:
+        raise HTTPException(422, str(e))
+    except brasilapi.CNPJNaoEncontrado as e:
+        raise HTTPException(404, str(e))
+    except brasilapi.LimiteExcedido as e:
+        raise HTTPException(429, str(e))
+    except brasilapi.ErroBrasilAPI as e:
+        raise HTTPException(502, str(e))
     db.commit()
     return integracao.lead(o)
 

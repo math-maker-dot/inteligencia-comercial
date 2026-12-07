@@ -17,10 +17,10 @@ from app.db import SessionLocal
 log = logging.getLogger(__name__)
 _scheduler: BackgroundScheduler | None = None
 
-# (id, descrição, cron)
+# (id, descrição, cron). Notícias e eventos rodam várias vezes ao dia (IC_COLETA_FREQUENTE_HORAS).
 AGENDA = (
-    ("coletor:noticias", "Notícias", dict(hour=6, minute=30)),
-    ("coletor:eventos", "Eventos", dict(hour=6, minute=45)),
+    ("coletor:noticias", "Notícias (várias vezes ao dia)", dict(hour="frequente", minute=5)),
+    ("coletor:eventos", "Eventos (várias vezes ao dia)", dict(hour="frequente", minute=25)),
     ("coletor:diario_oficial", "Diários oficiais", dict(hour=7, minute=0)),
     ("coletor:instagram", "Instagram (API oficial)", dict(hour=7, minute=10)),
     ("coletor:cnpj", "Empresas novas (CNPJ)", dict(day=8, hour=3, minute=0)),
@@ -63,6 +63,8 @@ def iniciar() -> BackgroundScheduler | None:
         return _scheduler
     s = BackgroundScheduler(timezone=cfg.timezone)
     for job_id, nome, cron in AGENDA:
+        if cron.get("hour") == "frequente":
+            cron = {**cron, "hour": cfg.coleta_frequente_horas or "7-21/2"}
         s.add_job(executar_job, CronTrigger(timezone=cfg.timezone, **cron), args=[job_id], id=job_id, name=nome,
                   coalesce=True, max_instances=1, misfire_grace_time=6 * 3600)
     s.start()

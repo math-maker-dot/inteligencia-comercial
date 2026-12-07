@@ -222,7 +222,7 @@ class ColetorCNPJ(Coletor):
                     url=None, publicado_em=datetime.combine(c["inicio"], datetime.min.time()),
                     dados={
                         "nome": nome, "tipo": "empresa", "organizacao": razao or nome, "setor": atividade,
-                        "cidade": c["municipio"], "fonte_tipo": "cnpj",
+                        "cnpj": c["cnpj"], "cidade": c["municipio"], "fonte_tipo": "cnpj",
                         "fonte_nome": f"Dados Abertos CNPJ — Receita Federal ({self.fonte.mes})",
                         "contexto": contexto,
                         "fatos": contexto,

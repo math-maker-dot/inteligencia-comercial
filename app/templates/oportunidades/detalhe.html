@@ -6,9 +6,10 @@
 <div class="topo">
   <div>
     <h1>{{ op.nome }}</h1>
-    <div class="muted">{{ [op.cargo, op.organizacao, op.setor, op.cidade]|select|join(' · ') }}</div>
+    <div class="muted">{{ [op.cargo, op.organizacao, op.setor, op.cidade]|select|join(' · ') }}{% if op.cnpj %} · CNPJ {{ op.cnpj|cnpj }}{% endif %}</div>
   </div>
   <div class="acoes">
+    {% if op.cnpj %}<form class="inline" method="post" action="{{ voltar }}/enriquecer"><button class="btn-sec" title="Consulta razão social, CNAE, sócios, endereço, abertura e porte na BrasilAPI">Atualizar dados do CNPJ</button></form>{% endif %}
     <form class="inline" method="post" action="{{ voltar }}/analisar" onsubmit="return confirm('Refazer a análise? Os campos de análise serão substituídos.')"><button class="btn-sec">Reanalisar</button></form>
     <a class="btn btn-sec" href="{{ voltar }}/editar">Editar</a>
     <form class="inline" method="post" action="{{ voltar }}/etapa">
@@ -19,6 +20,7 @@
   </div>
 </div>
 
+{% if aviso %}<p class="aviso">{{ aviso }}</p>{% endif %}
 <div class="grid">
   <section class="card">
     <h2>Análise da oportunidade</h2>

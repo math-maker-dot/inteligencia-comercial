@@ -8,7 +8,7 @@ from app.domain import ETAPAS_ATIVAS, Etapa, Nivel
 from app.models import Interacao, Oportunidade
 
 CAMPOS_EDITAVEIS = {
-    "nome", "tipo", "organizacao", "cargo", "setor", "cidade", "fonte_tipo", "fonte_nome", "fonte_url",
+    "nome", "tipo", "organizacao", "cargo", "setor", "cidade", "cnpj", "fonte_tipo", "fonte_nome", "fonte_url",
     "identificada_em", "contexto", "fatos", "hipoteses", "justificativa", "servicos", "prioridade",
     "pontuacao", "confianca", "abordagem", "analise_origem", "etapa", "proxima_acao", "proxima_acao_data",
     "canais", "tags", "notas", "chave", "dados_brutos",

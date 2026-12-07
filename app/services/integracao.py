@@ -31,6 +31,7 @@ def lead(o: Oportunidade) -> dict:
         "cargo": o.cargo,
         "setor": o.setor,
         "cidade": o.cidade,
+        "cnpj": o.cnpj,
         "score": o.pontuacao,
         "prioridade": o.prioridade,
         "prioridade_label": label(NIVEL_LABEL, o.prioridade),

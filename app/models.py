@@ -25,6 +25,7 @@ class Oportunidade(Timestamped, Base):
     cargo: Mapped[str | None] = mapped_column(String(200))
     setor: Mapped[str | None] = mapped_column(String(120))
     cidade: Mapped[str | None] = mapped_column(String(120))
+    cnpj: Mapped[str | None] = mapped_column(String(14), index=True)
 
     # Origem da informação
     fonte_tipo: Mapped[str] = mapped_column(String(30), default=TipoFonte.MANUAL)
